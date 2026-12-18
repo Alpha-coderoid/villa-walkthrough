@@ -46,6 +46,7 @@ body.touch #bar{max-width:calc(100vw - 24px - 46vw)}
 body.touch #cross{display:none}
 body.touch .desk{display:none}
 @media (max-width:600px){#start .card{padding:16px}#start h1{font-size:22px}#stops{grid-template-columns:1fr 1fr}#bar{max-width:62vw}}
+#loading{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(10,12,15,.82);padding:7px 14px;border-radius:20px;font-size:13px;z-index:4;pointer-events:none}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff8;pointer-events:none}
 </style>
 </head>
@@ -67,6 +68,7 @@ body.touch .desk{display:none}
   <button id="openPlan">Read the decoration plan</button>
 </div></div>
 <div id="photo" hidden></div>
+<div id="loading">Loading materials…</div>
 <div id="bar">
   <button id="bMenu">Tour</button><button id="bPlan">Plan</button><button id="bEve" aria-pressed="false">Evening</button>
   <button id="bFurn" aria-pressed="true">Furniture</button><button id="bTop" aria-pressed="false">Top view</button><button id="bMap" aria-pressed="true">Map</button>
@@ -132,6 +134,7 @@ const FX = W - S.flightW, OX = FX - S.out;
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 const TOUCH = matchMedia('(pointer: coarse)').matches;
+{ const el = document.getElementById('loading'); THREE.DefaultLoadingManager.onProgress = (u, n, t) => { el.textContent = `Loading materials and models… ${n} / ${t}`; }; THREE.DefaultLoadingManager.onLoad = () => el.remove(); }
 if (TOUCH) document.body.classList.add('touch');
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.25 : 1.5));
 renderer.shadowMap.enabled = true;
