@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Villa ground floor walkthrough</title>
+<meta name="claude:search" content="A first-person 3D walkthrough of a decorated villa ground floor built with three.js: walnut slat wood-alternative walls, light oak SPC floors, a flat gypsum ceiling with linear LED lights, an embedded TV wall, seating under the stairs, a bookshelf divider, dining area, kitchen with serving hatch and a wood-clad passage. Walk with WASD and the mouse, jump between tour stops, switch to evening lighting and read the full decoration plan. Like an interior design walkthrough or architectural visualisation.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#101418;color:#f2efe9;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+canvas#c{display:block;width:100%;height:100%;touch-action:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#hud{position:fixed;left:12px;bottom:12px;background:rgba(10,12,15,.72);padding:10px 14px;border-radius:8px;max-width:360px;font-size:13px}
+#hud b{color:#e8b77a}
+#zone{font-weight:600;color:#fff;font-size:14px}
+#map{position:fixed;right:12px;top:12px;background:rgba(10,12,15,.78);border-radius:8px}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,10,12,.6);padding:16px}
+#start .card{background:#1b1f24;padding:22px 26px;border-radius:12px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
+#start h1{margin:0 0 4px;font-size:28px;line-height:1.1}
+#start p{margin:0 0 14px;color:#c9c2b8}
+#stops{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+button{font:inherit;color:#f2efe9;background:#2a2f36;border:1px solid #3a414a;border-radius:8px;padding:10px 12px;min-height:44px;cursor:pointer;text-align:left}
+button:hover{background:#353b44}button:focus-visible{outline:2px solid #e8b77a;outline-offset:2px}
+#plan{position:fixed;left:0;top:0;bottom:0;width:min(460px,94vw);overflow:auto;background:rgba(20,23,27,.97);padding:18px 20px 40px;display:none;z-index:5;font-size:14px}
+#plan.open{display:block}
+#plan h2{font-size:22px;margin:0 0 6px}#plan h3{font-size:16px;margin:20px 0 6px;color:#e8b77a}
+#plan ul{margin:0 0 8px;padding-left:18px}#plan li{margin:3px 0}
+.sw{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;margin:6px 0}
+.sw i{width:28px;height:28px;border-radius:6px;border:1px solid #fff3}
+.sw small{color:#aaa}
+#closePlan{position:sticky;top:0;float:right}
+#photo{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:rgba(10,12,15,.8);padding:8px 14px;border-radius:8px;font-size:13px;z-index:4}
+#bar{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 190px);z-index:3}
+#bar button{min-height:40px;padding:8px 11px;font-size:13px;background:rgba(20,23,27,.82);backdrop-filter:blur(6px);text-align:center}
+#bar button[aria-pressed=true]{background:#e8b77a;color:#1b1f24;border-color:#e8b77a}
+#joy{position:fixed;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.28);display:none;touch-action:none;z-index:3}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(232,183,122,.75);box-shadow:0 2px 10px #0006}
+#lookHint{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));font-size:12px;color:#fff9;display:none;pointer-events:none;text-align:right}
+body.touch #joy,body.touch #lookHint{display:block}
+body.touch #hud{left:auto;right:calc(12px + env(safe-area-inset-right));bottom:auto;top:calc(12px + env(safe-area-inset-top));padding:6px 10px;max-width:46vw}
+body.touch #hud .keys,body.touch #pos{display:none}
+body.touch #map{top:auto;right:calc(12px + env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom));height:min(38vh,300px);width:auto}
+body.touch #bar{max-width:calc(100vw - 24px - 46vw)}
+body.touch #cross{display:none}
+body.touch .desk{display:none}
+@media (max-width:600px){#start .card{padding:16px}#start h1{font-size:22px}#stops{grid-template-columns:1fr 1fr}#bar{max-width:62vw}}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff8;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="cross"></div>
+<canvas id="map" width="150" height="440"></canvas>
+<div id="hud">
+  <div id="zone">Entrance</div>
+  <span class="keys"><b>Walk</b> WASD · <b>Look</b> mouse · <b>Run</b> Shift<br>
+  <b>L</b> day / evening · <b>F</b> furniture on/off · <b>R</b> photo mode · <b>P</b> decoration plan · <b>T</b> top view · <b>M</b> map · <b>Esc</b> menu<br></span>
+  <span id="pos"></span>
+</div>
+<div id="start"><div class="card">
+  <h1>Villa ground floor</h1>
+  <p>Decorated with walnut slat wood-alternative, light oak SPC floors and a flat gypsum ceiling with linear lights. Pick a stop to start walking there.</p>
+  <p class="tip" id="tip"></p>
+  <div id="stops"></div>
+  <button id="openPlan">Read the decoration plan</button>
+</div></div>
+<div id="photo" hidden></div>
+<div id="bar">
+  <button id="bMenu">Tour</button><button id="bPlan">Plan</button><button id="bEve" aria-pressed="false">Evening</button>
+  <button id="bFurn" aria-pressed="true">Furniture</button><button id="bTop" aria-pressed="false">Top view</button><button id="bMap" aria-pressed="true">Map</button>
+  <button id="bPhoto" class="desk" aria-pressed="false">Photo</button>
+</div>
+<div id="joy"><i></i></div>
+<div id="lookHint">Drag anywhere to look around</div>
+<div id="plan"><button id="closePlan">Close</button><div id="planBody"></div></div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js",
+  "three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* =====================================================================
+   PLAN (metres). x = across the building (0 = left wall, 4 = right wall,
+   as seen on your drawing). z = along the building (0 = front wall with
+   the main door, increasing toward the back). Assumptions marked ASSUMED.
+   ===================================================================== */
+const PLAN = {
+  W: 4, L: 24.2,   // kitchen runs 2 m past the passage end, beside the bathroom behind the passage (left side says 17.3: to confirm)
+  PE: 22.2,       // end of the passage: bathroom door
+  H: 2.7,          // ceiling height (confirmed)
+  T: 0.2,          // ASSUMED exterior wall thickness
+  sill: 0.6,       // ASSUMED window sill height
+  frontDoor: { x0: 1.3, x1: 2.7, h: 2.05 },
+  rightWindows: [ { z0: 0.6, z1: 3.0, h: 1.8 }, { z0: 4.55, z1: 7.55, h: 1.8 } ],
+  sideDoor: { z0: 15.4, z1: 16.8, h: 2.05 },
+  blocks: [   // pillars / boxes [x0,x1,z0,z1]
+    [0, 0.2, 0, 0.6], [3.8, 4, 0, 0.5], [0, 0.2, 3.4, 4.3], [3.8, 4, 3.1, 3.8],
+    [3.4, 4, 8.3, 8.6], [3.4, 4, 13.8, 14.0],
+  ],
+  stairs: {
+    flightW: 1.2, out: 1.2, depth: 1.1, tread: 0.3,
+    top: { z0: 8.6, z1: 9.7 }, long: { z0: 9.7, z1: 12.7 }, bottom: { z0: 12.7, z1: 13.8 },
+    slab: 0.35,
+  },
+  room: { x0: 1, z0: 18.2, door: { z0: 19.25, z1: 20.15, h: 2.05 }, open: 2.3 },   // kitchen 3 x 6 m; open front with a bar and display cabinets
+};
+const { W, L, H, T, PE } = PLAN;
+const S = PLAN.stairs, R = PLAN.room;
+const FX = W - S.flightW, OX = FX - S.out;
+
+/* ---------- renderer / scene ---------- */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+if (TOUCH) document.body.classList.add('touch');
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.25 : 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+RectAreaLightUniformsLib.init();
+
+const scene = new THREE.Scene();
+const DAY_SKY = new THREE.Color(0xb9d2e6), NIGHT_SKY = new THREE.Color(0x141b29);
+scene.background = DAY_SKY.clone();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+
+const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 200);
+camera.rotation.order = 'YXZ';
+
+/* ---------- procedural textures (1 texture repeat = 1 metre unless noted) ---------- */
+const rnd = (a, b) => a + Math.random() * (b - a);
+function cv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+function tex(c, rx = 1, ry = 1) {
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(rx, ry); return t;
+}
+function grain(g, x, y, w, h, col, n, alpha) {
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.strokeStyle = col;
+  for (let i = 0; i < n; i++) {
+    const gx = x + Math.random() * w, amp = rnd(1, 5), f = rnd(0.004, 0.02), ph = rnd(0, 6);
+    g.globalAlpha = rnd(alpha * 0.3, alpha); g.lineWidth = rnd(0.5, 2.2); g.beginPath();
+    for (let yy = y; yy <= y + h + 8; yy += 8) { const xx = gx + Math.sin(yy * f + ph) * amp; yy === y ? g.moveTo(xx, yy) : g.lineTo(xx, yy); }
+    g.stroke();
+  }
+  g.restore(); g.globalAlpha = 1;
+}
+function woodTex(base, dark, light) {
+  const [c, g] = cv(512, 512); g.fillStyle = base; g.fillRect(0, 0, 512, 512);
+  grain(g, 0, 0, 512, 512, dark, 170, 0.45); grain(g, 0, 0, 512, 512, light, 80, 0.3);
+  return tex(c);
+}
+// SPC planks 1220 x 183 mm, light natural oak, laid along the hall. Canvas = 1.098 m x 2.44 m.
+function plankTex() {
+  const pw = 128, pl = 854, [c, g] = cv(pw * 6, pl * 2);
+  for (let col = 0; col < 6; col++) {
+    const off = Math.random() * pl;
+    for (let y = -off; y < pl * 2; y += pl) {
+      const l = rnd(-10, 10);
+      g.fillStyle = `hsl(33,${rnd(30, 40)}%,${66 + l * 0.6}%)`; g.fillRect(col * pw, y, pw, pl);
+      grain(g, col * pw, y, pw, pl, '#8a6a48', 40, 0.4); grain(g, col * pw, y, pw, pl, '#f3e2c8', 18, 0.35);
+      g.fillStyle = 'rgba(70,50,30,.55)'; g.fillRect(col * pw, y, pw, 2);
+    }
+    g.fillStyle = 'rgba(70,50,30,.5)'; g.fillRect(col * pw, 0, 2, pl * 2);
+  }
+  return tex(c);
+}
+function marbleTex(base, vein, alpha = 0.35, size = 1024) {
+  const [c, g] = cv(size, size); g.fillStyle = base; g.fillRect(0, 0, size, size);
+  for (let k = 0; k < 16; k++) {
+    let x = Math.random() * size, y = Math.random() * size, a = rnd(0, Math.PI * 2);
+    g.strokeStyle = vein; g.globalAlpha = rnd(alpha * 0.3, alpha); g.lineWidth = rnd(0.6, 3);
+    g.filter = 'blur(0.8px)'; g.beginPath(); g.moveTo(x, y);
+    for (let s = 0; s < 120; s++) { a += rnd(-0.35, 0.35); x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); }
+    g.stroke();
+  }
+  g.filter = 'none'; g.globalAlpha = 1; return tex(c);
+}
+function marble2(base, cloud, vein, o = {}) {
+  const size = o.size ?? 2048, [c, g] = cv(size, size);
+  g.fillStyle = base; g.fillRect(0, 0, size, size);
+  for (let i = 0; i < 260; i++) {                       // soft cloudy body
+    const x = Math.random() * size, y = Math.random() * size, r = rnd(60, 380);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, cloud); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalAlpha = rnd(0.03, o.cloudA ?? 0.12); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  const veins = (n, w0, w1, a, blur) => {
+    g.filter = `blur(${blur}px)`; g.strokeStyle = vein;
+    for (let k = 0; k < n; k++) {
+      let x = Math.random() * size, y = Math.random() * size, ang = (o.dir ?? rnd(0, 6.28)) + rnd(-0.5, 0.5);
+      g.globalAlpha = rnd(a * 0.35, a); g.lineWidth = rnd(w0, w1); g.beginPath(); g.moveTo(x, y);
+      for (let st = 0; st < 220; st++) { ang += rnd(-0.22, 0.22); x += Math.cos(ang) * 10; y += Math.sin(ang) * 10; g.lineTo(x, y); }
+      g.stroke();
+    }
+  };
+  veins(o.soft ?? 10, 6, 18, (o.veinA ?? 0.4) * 0.35, 8);
+  veins(o.main ?? 14, 0.8, 3, o.veinA ?? 0.4, 1.2);
+  veins(o.fine ?? 40, 0.4, 1.2, (o.veinA ?? 0.4) * 0.6, 0.6);
+  g.filter = 'none'; g.globalAlpha = 1; return tex(c);
+}
+function noiseTex(base, amt = 18) {
+  const [c, g] = cv(256, 256); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9000; i++) { const v = rnd(-amt, amt), s = v > 0 ? 255 : 0; g.fillStyle = `rgba(${s},${s},${s},${Math.abs(v) / 255})`; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+  return tex(c, 4, 4);
+}
+function rugTex(base, line, pattern) {
+  const [c, g] = cv(512, 512); g.fillStyle = base; g.fillRect(0, 0, 512, 512);
+  g.strokeStyle = line; g.lineWidth = 10; g.strokeRect(22, 22, 468, 468); g.lineWidth = 3; g.strokeRect(44, 44, 424, 424);
+  if (pattern) { g.globalAlpha = 0.35; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(rnd(80, 430), rnd(80, 430), rnd(30, 110), rnd(0, 3), rnd(3, 6)); g.lineWidth = rnd(4, 14); g.stroke(); } g.globalAlpha = 1; }
+  for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
+  const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+}
+function artTex() {
+  const [c, g] = cv(640, 400); g.fillStyle = '#eee5d6'; g.fillRect(0, 0, 640, 400);
+  const cols = ['#b4603a', '#d8b98c', '#7a7a4c', '#2b2420', '#c98f63'];
+  for (let i = 0; i < 7; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = 0.9; g.beginPath(); g.arc(rnd(60, 580), rnd(60, 340), rnd(40, 140), 0, Math.PI * rnd(1, 2)); g.fill(); }
+  g.globalAlpha = 1; g.strokeStyle = '#2b2420'; g.lineWidth = 3; g.beginPath(); g.moveTo(40, 300); g.bezierCurveTo(200, 120, 420, 380, 600, 90); g.stroke();
+  const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+}
+function screenTex() {
+  const [c, g] = cv(512, 288); const gr = g.createLinearGradient(0, 0, 0, 288);
+  gr.addColorStop(0, '#1d2f4d'); gr.addColorStop(0.55, '#d98a4e'); gr.addColorStop(1, '#3a2418'); g.fillStyle = gr; g.fillRect(0, 0, 512, 288);
+  g.fillStyle = '#ffd9a0'; g.beginPath(); g.arc(330, 165, 26, 0, 7); g.fill();
+  for (let k = 0; k < 3; k++) { g.fillStyle = ['#5a3420', '#3e2416', '#2a180e'][k]; g.beginPath(); g.moveTo(0, 288); for (let x = 0; x <= 512; x += 16) g.lineTo(x, 190 + k * 30 + Math.sin(x * 0.012 + k * 2) * 22); g.lineTo(512, 288); g.fill(); }
+  const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+}
+
+/* ---------- materials ---------- */
+const std = (o) => new THREE.MeshStandardMaterial(o);
+const phys = (o) => new THREE.MeshPhysicalMaterial(o);
+// Scanned PBR sets from Poly Haven (CC0), in assets/textures. size = metres covered by one repeat.
+const TL = new THREE.TextureLoader();
+function pbr(name, size, { diffuse = true, rot = 0 } = {}) {
+  const ld = (kind, srgb) => {
+    const t = TL.load(`assets/textures/${name}/${name}_${kind}_2k.jpg`);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / size, 1 / size); t.rotation = rot; t.anisotropy = 8;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  return { ...(diffuse ? { map: ld('Diffuse', true) } : {}), normalMap: ld('nor_gl'), roughnessMap: ld('Rough') };
+}
+const PLASTER = pbr('plastered_wall_04', 2.2, { diffuse: false });
+const WEAVE = pbr('denim_fabric', 0.35, { diffuse: false });
+const tint = (r, g, b) => new THREE.Color(r, g, b);
+// Upholstery: physical cloth with sheen and a woven normal map. userData.soft = corner radius for furniture pieces.
+function fabric(hex, mapTex = null) {
+  const m = phys({ color: hex, map: mapTex, roughness: 1, roughnessMap: WEAVE.roughnessMap, normalMap: WEAVE.normalMap,
+    normalScale: new THREE.Vector2(0.45, 0.45), sheen: 1, sheenRoughness: 0.75, sheenColor: new THREE.Color(hex).lerp(new THREE.Color(0xffffff), 0.35) });
+  m.userData.soft = 0.04; return m;
+}
+const glow = (hex, i = 4) => std({ color: 0x000000, emissive: hex, emissiveIntensity: i });
+const M = {
+  paint:   std({ color: 0xe8dccb, roughness: 0.92, normalMap: PLASTER.normalMap, normalScale: new THREE.Vector2(0.35, 0.35) }),   // warm beige walls
+  ceil:    std({ color: 0xf7f5f1, roughness: 0.95, normalMap: PLASTER.normalMap, normalScale: new THREE.Vector2(0.12, 0.12) }), // flat gypsum ceiling
+  walnut:  std({ ...pbr('fine_grained_wood', 1.2), color: tint(1.55, 1.3, 1.15), roughness: 0.85 }),          // wood-alt slats
+  walnutDark: std({ color: 0x24170f, roughness: 0.85 }),                                                       // slat backing board
+  oak:     std({ ...pbr('laminate_floor_03', 2.4), roughness: 0.8 }),                                          // honey oak wood-alt panels
+  oakLight: std({ ...pbr('laminate_floor_03', 2.4), color: tint(1.2, 1.12, 1.02), roughness: 0.8 }),
+  spc:     std({ ...pbr('laminate_floor_02', 1.7, { rot: Math.PI / 2 }), roughness: 0.75 }),                  // SPC planks along the hall
+  marble:  phys({ map: marble2('#f2efea', '#e2ddd5', '#8e8880', { veinA: 0.32, cloudA: 0.06 }), roughness: 0.18, clearcoat: 0.6, clearcoatRoughness: 0.08 }),
+  marbleWall: phys({ map: marble2('#efebe5', '#e6ddd1', '#8f8377', { veinA: 0.5, dir: 1.1, cloudA: 0.05 }), roughness: 0.2, clearcoat: 0.5, clearcoatRoughness: 0.1 }),
+  blackMarble: phys({ map: marble2('#1b1a18', '#2a2622', '#c9a46a', { veinA: 0.55, size: 1024 }), roughness: 0.15, clearcoat: 0.8, clearcoatRoughness: 0.05 }),
+  stairMarble: phys({ map: marble2('#e4d5bb', '#d8c6a6', '#a88d68', { veinA: 0.3, main: 10, size: 1024, cloudA: 0.05 }), roughness: 0.2, clearcoat: 0.55, clearcoatRoughness: 0.08 }),   // beige marble treads
+  stairGreen: phys({ map: marble2('#1d3a2e', '#28493a', '#6e9480', { veinA: 0.28, main: 8, size: 1024 }), roughness: 0.25, clearcoat: 0.45, clearcoatRoughness: 0.1 }),  // dark green risers
+  stone:   std({ map: (() => { const t = marble2('#dccbb0', '#e4d6bf', '#b8a080', { veinA: 0.22, dir: 0, main: 34, fine: 90, soft: 16, cloudA: 0.07, size: 2048 }); t.repeat.set(0.5, 0.5); return t; })(), roughness: 0.55, normalMap: PLASTER.normalMap, normalScale: new THREE.Vector2(0.25, 0.25) }),   // travertine-look large-format porcelain
+  oakNatural: std({ ...pbr('laminate_floor_02', 2.2, { rot: Math.PI / 2 }), color: tint(1.1, 1.05, 0.98), roughness: 0.7 }),   // light natural oak, vertical grain
+  velvet:  (() => { const m = fabric(0x2c4639); m.sheen = 1; m.sheenRoughness = 0.45; m.sheenColor.set(0x7fa08c); return m; })(),   // deep green velvet, echoes the stair risers
+  travertine: std({ map: noiseTex('#d6c4a8', 22), roughness: 0.6, normalMap: PLASTER.normalMap, normalScale: new THREE.Vector2(0.6, 0.6) }),
+  black:   std({ color: 0x1c1c1c, roughness: 0.45, metalness: 0.5 }),
+  brass:   std({ color: 0xc09a5f, roughness: 0.28, metalness: 1 }),
+  glass:   phys({ color: 0xe6f0f2, transparent: true, opacity: 0.14, roughness: 0.02, metalness: 0, ior: 1.5, depthWrite: false }),
+  winGlass: phys({ color: 0xb4d2e2, transparent: true, opacity: 0.18, roughness: 0.02, depthWrite: false }),
+  mirror:  std({ color: 0xeef2f3, roughness: 0.02, metalness: 1 }),
+  greige:  fabric(0xb7ab9d),
+  boucle:  fabric(0xece6dc, noiseTex('#ffffff', 34)),
+  terracotta: fabric(0xb4603a),
+  olive:   fabric(0x7b7a4c),
+  cream:   std({ color: 0xf1ebe1, roughness: 0.55 }),
+  cab:     phys({ color: 0xd3cabd, roughness: 0.45, clearcoat: 0.2, clearcoatRoughness: 0.4 }),
+  quartz:  phys({ map: marble2('#f5f3ef', '#ebe7e0', '#c9c3ba', { veinA: 0.15, size: 1024 }), roughness: 0.2, clearcoat: 0.7, clearcoatRoughness: 0.06 }),
+  blackGlass: phys({ color: 0x0b0b0b, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02 }),
+  steel:   std({ color: 0xc4c7ca, roughness: 0.25, metalness: 1 }),
+  stairSide: std({ color: 0xf2ede5, roughness: 0.9, normalMap: PLASTER.normalMap, normalScale: new THREE.Vector2(0.2, 0.2) }),
+  curtain: phys({ color: 0xf6f1e7, roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide, sheen: 1, sheenRoughness: 0.8, sheenColor: new THREE.Color(0xffffff) }),
+  art:     std({ map: artTex(), roughness: 0.9 }),
+  screen:  std({ color: 0x000000, emissive: 0xffffff, emissiveMap: screenTex(), emissiveIntensity: 0.55 }),
+  onyx:    std({ color: 0x000000, emissive: 0xffffff, emissiveMap: marble2('#e9b46e', '#d39650', '#8a4b1c', { veinA: 0.6, size: 1024 }), emissiveIntensity: 1.1 }),
+  ledWarm: glow(0xffc27a, 4.5),       // 3000K strips: skirting, coves, shelves
+  ledNeutral: glow(0xfff0dc, 5),      // 4000K linear profiles and downlights
+  bulb:    glow(0xffd39a, 3),
+  ledSoft: glow(0xffc27a, 1.4),
+  moulding: std({ color: 0xf0e7da, roughness: 0.85 }),
+  shade:   std({ color: 0xf3e6cf, emissive: 0xffc98a, emissiveIntensity: 0.9, roughness: 1 }),
+  grass:   std({ color: 0x6f8f4e, roughness: 1 }),
+  rugLiving: fabric(0xffffff, rugTex('#8d7b69', '#5b4a3b', true)),
+  rugRecep: fabric(0xffffff, rugTex('#d9cdb9', '#a48b6c', false)),
+  book: [0x7a4b33, 0x31443a, 0xc9b99e, 0x8f7b5a, 0x3f3a36, 0xb4603a, 0xe6dccb].map(c => std({ color: c, roughness: 0.8 })),
+};
+
+/* ---------- geometry helpers ---------- */
+const colliders = [];          // [x0,x1,z0,z1,y0,y1]: blocks the player where it overlaps their body
+const ceilingParts = [];       // hidden in top view
+function worldUV(geo, w, h, d) {   // textures keep real-world scale on any box
+  const uv = geo.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]], n = uv.count / 6;
+  for (let f = 0; f < 6; f++) for (let i = 0; i < n; i++) { const k = f * n + i; uv.setXY(k, uv.getX(k) * dims[f][0], uv.getY(k) * dims[f][1]); }
+  return geo;
+}
+function mk(x0, x1, y0, y1, z0, z1, mat) {
+  const w = x1 - x0, h = y1 - y0, d = z1 - z0;
+  const m = new THREE.Mesh(worldUV(new THREE.BoxGeometry(w, h, d), w, h, d), mat);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; return m;
+}
+// rounded box: soft upholstery and eased edges on joinery
+function rmk(x0, x1, y0, y1, z0, z1, mat, r = 0.006) {
+  const w = x1 - x0, h = y1 - y0, d = z1 - z0;
+  r = Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001);
+  if (r < 0.003) return mk(x0, x1, y0, y1, z0, z1, mat);
+  const m = new THREE.Mesh(worldUV(new RoundedBoxGeometry(w, h, d, 3, r), w, h, d), mat);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; return m;
+}
+function mkCyl(r, y0, y1, x, z, mat, seg = 28, rTop = r) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, r, y1 - y0, Math.max(seg, 48)), mat);
+  m.position.set(x, (y0 + y1) / 2, z); m.castShadow = m.receiveShadow = true; return m;
+}
+function mkSph(r, x, y, z, mat, sy = 1) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), mat);
+  m.position.set(x, y, z); m.scale.y = sy; m.castShadow = m.receiveShadow = true; return m;
+}
+let FURN = false, showFurn = true;      // FURN: objects added while true are loose furniture (F hides them)
+const furnObjs = [];
+const block = (x0, x1, z0, z1, y0 = 0, y1 = 2) => { const c = [x0, x1, z0, z1, y0, y1]; c.furn = FURN; colliders.push(c); };
+function pushCollider(o) {
+  o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o);
+  block(b.min.x, b.max.x, b.min.z, b.max.z, b.min.y, b.max.y);
+}
+function add(o, { collide = false, ceiling = false, shadow = true } = {}) {
+  if (!shadow) o.traverse(n => n.castShadow = false);
+  scene.add(o); if (FURN) furnObjs.push(o); if (collide) pushCollider(o); if (ceiling) ceilingParts.push(o); return o;
+}
+const box = (x0, x1, y0, y1, z0, z1, mat, collide = true) => add(mk(x0, x1, y0, y1, z0, z1, mat), { collide });
+const deco = (x0, x1, y0, y1, z0, z1, mat) => add(mk(x0, x1, y0, y1, z0, z1, mat));
+const led = (x0, x1, y0, y1, z0, z1, mat = M.ledWarm, ceiling = false) => add(mk(x0, x1, y0, y1, z0, z1, mat), { ceiling, shadow: false });
+// Furniture in a local frame: x across its width, z its depth with the front toward +z. rot turns it:
+// facing +z: 0 · facing -z: PI · facing +x: PI/2 · facing -x: -PI/2
+function furn(cx, cz, rot, build, collide = true) {
+  const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot;
+  build({ b: (...a) => { const m = rmk(...a.slice(0, 7), a[7] ?? a[6].userData?.soft ?? 0.006); g.add(m); return m; }, g });
+  return add(g, { collide });
+}
+
+// Instanced slats (wood-alternative fluted panels): thousands of slats, one draw call per material
+const inst = new Map();
+function instBox(mat, x0, x1, y0, y1, z0, z1) { if (!inst.has(mat)) inst.set(mat, []); inst.get(mat).push([x0, x1, y0, y1, z0, z1]); }
+function flushInst() {
+  for (const [mat, list] of inst) {
+    const geos = list.map(b => {
+      const w = b[1] - b[0], h = b[3] - b[2], d = b[5] - b[4];
+      const g = worldUV(new THREE.BoxGeometry(w, h, d), w, h, d), uv = g.attributes.uv, du = Math.random() * 3, dv = Math.random() * 3;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
+      return g.translate((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2);
+    });
+    for (let i = 0; i < geos.length; i += 1500) {
+      const m = new THREE.Mesh(mergeGeometries(geos.slice(i, i + 1500)), mat);
+      m.castShadow = m.receiveShadow = true; scene.add(m);
+    }
+  }
+}
+// Slat panel on a wall plane. axis 'z': plane x = at, running along z from s0 to s1, facing dir (+1 / -1 in x).
+// axis 'x': plane z = at, running along x. Profile: 28 mm slats, 22 mm deep, 50 mm pitch on a 12 mm dark backing.
+function slats(axis, at, dir, s0, s1, y0, y1, o = {}) {
+  const pitch = o.pitch ?? 0.05, sw = o.w ?? 0.028, dep = o.d ?? 0.022, bk = 0.012, mat = o.mat ?? M.walnut;
+  const a1 = at + dir * bk, a2 = at + dir * (bk + dep);
+  const A = (p, q) => [Math.min(p, q), Math.max(p, q)];
+  if (axis === 'z') instBox(M.walnutDark, ...A(at, a1), y0, y1, s0, s1); else instBox(M.walnutDark, s0, s1, y0, y1, ...A(at, a1));
+  const n = Math.floor((s1 - s0 - sw) / pitch) + 1, off = (s1 - s0 - (n - 1) * pitch) / 2;
+  for (let i = 0; i < n; i++) {
+    const c = s0 + off + i * pitch;
+    if (axis === 'z') instBox(mat, ...A(a1, a2), y0, y1, c - sw / 2, c + sw / 2); else instBox(mat, c - sw / 2, c + sw / 2, y0, y1, ...A(a1, a2));
+  }
+}
+
+/* ---------- walls ---------- */
+function wall(axis, a0, a1, s0, s1, openings = [], mat = M.paint) {
+  const ops = [...openings].sort((p, q) => p.s0 - q.s0);
+  const piece = (u0, u1, y0, y1) => axis === 'z' ? box(a0, a1, y0, y1, u0, u1, mat) : box(u0, u1, y0, y1, a0, a1, mat);
+  let cur = s0;
+  for (const o of ops) {
+    if (o.s0 > cur) piece(cur, o.s0, 0, H);
+    if (o.y0 > 0) piece(o.s0, o.s1, 0, o.y0);
+    if (o.y1 < H) piece(o.s0, o.s1, o.y1, H);
+    if (o.glass && axis === 'z') {
+      const mid = (a0 + a1) / 2, F = M.black;
+      add(mk(mid - 0.01, mid + 0.01, o.y0, o.y1, o.s0, o.s1, M.winGlass), { shadow: false });
+      deco(a0 - 0.01, a1 + 0.01, o.y0, o.y0 + 0.05, o.s0, o.s1, F); deco(a0 - 0.01, a1 + 0.01, o.y1 - 0.05, o.y1, o.s0, o.s1, F);
+      deco(a0 - 0.01, a1 + 0.01, o.y0, o.y1, o.s0, o.s0 + 0.05, F); deco(a0 - 0.01, a1 + 0.01, o.y0, o.y1, o.s1 - 0.05, o.s1, F);
+      deco(mid - 0.02, mid + 0.02, o.y0, o.y1, (o.s0 + o.s1) / 2 - 0.025, (o.s0 + o.s1) / 2 + 0.025, F);   // sliding sash mullion
+    }
+    cur = o.s1;
+  }
+  if (cur < s1) piece(cur, s1, 0, H);
+}
+
+/* ---------- shell ---------- */
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), M.grass);
+ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -0.02, L / 2); ground.receiveShadow = true; scene.add(ground);
+// floor plane; rep = how many metres one texture repeat covers
+function floorPlane(x0, x1, z0, z1, mat, y = 0.001, rep = null) {
+  const w = x1 - x0, d = z1 - z0, geo = new THREE.PlaneGeometry(w, d);
+  let mm = mat;
+  if (rep) { mm = mat.clone(); mm.map = mat.map.clone(); mm.map.needsUpdate = true; mm.map.repeat.set(w / rep[0], d / rep[1]); }
+  else { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, x0 + uv.getX(i) * w, -z1 + uv.getY(i) * d); }
+  const m = new THREE.Mesh(geo, mm);
+  m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); if (FURN) furnObjs.push(m); return m;
+}
+floorPlane(0, W, 0, R.z0, M.spc, 0.001);                // hall: SPC oak along the length
+floorPlane(0, R.x0, R.z0, PE, M.spc, 0.001); floorPlane(0, R.x0, PE, L, M.marble, 0.001);             // wood passage
+floorPlane(R.x0, W, R.z0, L, M.marble, 0.001);             // kitchen: marble-look porcelain
+floorPlane(1.4, 2.6, 0.02, 1.2, M.marble, 0.003);          // entrance inlay
+for (let x = R.x0 + 0.6; x < W; x += 0.6) deco(x - 0.0015, x + 0.0015, 0.001, 0.0016, R.z0, L, M.walnutDark);
+for (let z = R.z0 + 1.2; z < L; z += 1.2) deco(R.x0, W, 0.001, 0.0016, z - 0.0015, z + 0.0015, M.walnutDark);
+for (const [a, b, c, d] of [[1.38, 2.62, 1.2, 1.215], [1.38, 1.4, 0.02, 1.215], [2.6, 2.62, 0.02, 1.215]]) deco(a, b, 0, 0.005, c, d, M.brass);
+
+// flat gypsum ceiling + roof, closed over the stairs for now
+const holes = [];
+function slabWithHoles(X0, X1, Z0, Z1, y0, y1, mat) {
+  const xs = [...new Set([X0, X1, ...holes.flatMap(h => [h[0], h[1]])])].filter(v => v >= X0 && v <= X1).sort((a, b) => a - b);
+  const zs = [...new Set([Z0, Z1, ...holes.flatMap(h => [h[2], h[3]])])].filter(v => v >= Z0 && v <= Z1).sort((a, b) => a - b);
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
+    const cx = (xs[i] + xs[i + 1]) / 2, cz = (zs[j] + zs[j + 1]) / 2;
+    if (holes.some(h => cx > h[0] && cx < h[1] && cz > h[2] && cz < h[3])) continue;
+    ceilingParts.push(box(xs[i], xs[i + 1], y0, y1, zs[j], zs[j + 1], mat, false));
+  }
+}
+slabWithHoles(-T, W + T, -T, L + T, H - 0.02, H, M.ceil);
+slabWithHoles(-T - 0.15, W + T + 0.15, -T - 0.15, L + T + 0.15, H, H + 0.25, std({ color: 0xd9cdb8, roughness: 1 }));
+
+wall('x', -T, 0, -T, W + T, [{ s0: PLAN.frontDoor.x0, s1: PLAN.frontDoor.x1, y0: 0, y1: PLAN.frontDoor.h }]);
+wall('x', L, L + T, -T, W + T, []);
+wall('z', -T, 0, 0, L, []);
+wall('z', W, W + T, 0, L, [
+  ...PLAN.rightWindows.map(w => ({ s0: w.z0, s1: w.z1, y0: PLAN.sill, y1: PLAN.sill + w.h, glass: true })),
+  { s0: PLAN.sideDoor.z0, s1: PLAN.sideDoor.z1, y0: 0, y1: PLAN.sideDoor.h },
+]);
+for (const [x0, x1, z0, z1] of PLAN.blocks) box(x0, x1, 0, H, z0, z1, M.paint);
+const t2 = 0.1;
+wall('x', PE, PE + t2, 0, R.x0 - t2 / 2, [{ s0: 0.12, s1: 0.88, y0: 0, y1: 2.05 }]);   // bathroom wall at the passage end, with its door
+wall('x', R.z0 - t2 / 2, R.z0 + t2 / 2, R.x0 - t2 / 2, W, [{ s0: R.x0 + 0.05, s1: W, y0: 0, y1: R.open }]);   // kitchen front: open below a 40 cm bulkhead
+wall('z', R.x0 - t2 / 2, R.x0 + t2 / 2, R.z0, L, [{ s0: R.door.z0, s1: R.door.z1, y0: 0, y1: R.door.h }]);
+
+/* ---------- stairs: beige marble treads, dark green risers, glass balustrade ---------- */
+const steps = [];
+const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+const nOut = Math.round(S.out / S.tread), outRun = S.out / nOut;
+const nLong = Math.round((S.long.z1 - S.long.z0) / S.tread), run = (S.long.z1 - S.long.z0) / nLong;
+const nSteps = nOut + 1 + nLong + 1 + nOut;
+const rise = H / nSteps;
+let k = 0;
+// front = the face you step up to: '-x' bottom flight and landing, '+z' long flight and top landing, '+x' top flight
+const addStep = (poly, solid, part, front) => { const top = rise * ++k; steps.push({ poly, top, bottom: solid ? 0 : Math.max(0, top - S.slab), part, front }); };
+for (let i = 0; i < nOut; i++) addStep(rect(OX + i * outRun, OX + (i + 1) * outRun, S.bottom.z0, S.bottom.z1), true, 'bottom', '-x');
+addStep(rect(FX, W, S.bottom.z0, S.bottom.z1), true, 'landing', '-x');
+for (let i = 0; i < nLong; i++) addStep(rect(FX, W, S.long.z1 - (i + 1) * run, S.long.z1 - i * run), false, 'long', '+z');
+addStep(rect(FX, W, S.top.z0, S.top.z1), false, 'landing', '+z');
+for (let i = 0; i < nOut; i++) addStep(rect(FX - (i + 1) * outRun, FX - i * outRun, S.top.z0, S.top.z1), false, 'top', '+x');
+const zr = p => [Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[1]))], xr = p => [Math.min(...p.map(q => q[0])), Math.max(...p.map(q => q[0]))];
+const TREAD = 0.03, NOSE = 0.025, RISER = 0.015;
+steps.forEach((st, i) => {
+  const [x0, x1] = xr(st.poly), [z0, z1] = zr(st.poly), body = st.top - TREAD;
+  add(mk(x0, x1, st.bottom, body, z0, z1, M.stairSide));                          // plastered structure
+  let [a0, a1, b0, b1] = [x0, x1, z0, z1];
+  if (st.front === '-x') a0 -= NOSE; else if (st.front === '+x') a1 += NOSE; else b1 += NOSE;
+  add(rmk(a0, a1, body, st.top, b0, b1, M.stairMarble, 0.008));                   // beige marble tread with eased nosing
+  if (st.part !== 'landing') {                                                     // hidden LED under the nosing washes the green riser
+    if (st.front === '-x') led(x0 - NOSE + 0.004, x0 - RISER, body - 0.006, body - 0.001, z0 + 0.02, z1 - 0.02);
+    else if (st.front === '+x') led(x1 + RISER, x1 + NOSE - 0.004, body - 0.006, body - 0.001, z0 + 0.02, z1 - 0.02);
+    else led(x0 + 0.02, x1 - 0.02, body - 0.006, body - 0.001, z1 + RISER, z1 + NOSE - 0.004);
+  }
+  const y0 = i ? steps[i - 1].top : 0;
+  if (body - y0 > 0.01) {                                                         // dark green riser under the nosing
+    if (st.front === '-x') add(mk(x0 - RISER, x0, y0, body, z0, z1, M.stairGreen));
+    else if (st.front === '+x') add(mk(x1, x1 + RISER, y0, body, z0, z1, M.stairGreen));
+    else add(mk(x0, x1, y0, body, z1, z1 + RISER, M.stairGreen));
+  }
+});
+const longSteps = steps.filter(s => s.part === 'long'), topSteps = steps.filter(s => s.part === 'top');
+// glass balustrade: open side of the long flight and the hall side of the top flight
+for (const st of longSteps) { const [z0, z1] = zr(st.poly); add(mk(FX - 0.006, FX + 0.006, st.top, st.top + 0.95, z0, z1, M.glass), { shadow: false }); }
+for (const st of topSteps) { const [x0, x1] = xr(st.poly); add(mk(x0, x1, st.top, st.top + 0.95, S.top.z1 - 0.012, S.top.z1, M.glass), { shadow: false }); }
+function rail(ax, p0, p1, y0, y1, fixed) {
+  const len = Math.hypot(p1 - p0, y1 - y0);
+  const r = new THREE.Mesh(new THREE.BoxGeometry(ax === 'z' ? 0.045 : len, 0.045, ax === 'z' ? len : 0.045), M.black);
+  if (ax === 'z') { r.position.set(fixed, (y0 + y1) / 2 + 0.97, (p0 + p1) / 2); r.rotation.x = Math.atan2(y0 - y1, p1 - p0); }
+  else { r.position.set((p0 + p1) / 2, (y0 + y1) / 2 + 0.97, fixed); r.rotation.z = Math.atan2(y1 - y0, p1 - p0); }
+  scene.add(r);
+}
+rail('z', S.long.z0 + run / 2, S.long.z1 - run / 2, rise * (nOut + 1 + nLong), rise * (nOut + 2), FX);
+rail('x', OX + outRun / 2, FX - outRun / 2, H, rise * (nOut + nLong + 3), S.top.z1 - 0.006);
+// fill the triangle between the top flight and the ceiling on its front side
+for (const st of steps.slice(nOut + 1 + nLong)) {
+  const [x0, x1r] = xr(st.poly), x1 = Math.min(x1r, 3.4);
+  if (st.top < H) box(x0, x1, st.top - S.slab, H, S.top.z0 - 0.1, S.top.z0, M.paint, false);
+}
+// warm LED along the underside edge of the long flight, and step lights in the stair wall
+longSteps.forEach((st, i) => { if (i % 2) return; const [z0, z1] = zr(st.poly); led(3.958, 3.966, st.top + 0.22, st.top + 0.26, (z0 + z1) / 2 - 0.07, (z0 + z1) / 2 + 0.07); });
+
+/* =====================================================================
+   DECORATION
+   ===================================================================== */
+// Real-scale glTF models. top: y is where the model's top goes (pendants).
+const gltfLoader = new GLTFLoader(), gltfCache = {};
+const modelJobs = [];
+function model(id, x, y, z, { s = 1, rot = 0, top = false, collide = false, glowGlobe = false } = {}) {
+  const isFurn = FURN;
+  gltfCache[id] ??= gltfLoader.loadAsync(`assets/models/${id}/${id}.json`);
+  modelJobs.push(gltfCache[id].then(g => {
+    const o = g.scene.clone(true); o.scale.setScalar(s); o.rotation.y = rot; o.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(o);
+    o.position.set(x - (bb.min.x + bb.max.x) / 2, (top ? y - bb.max.y : y - bb.min.y), z - (bb.min.z + bb.max.z) / 2);
+    o.traverse(n => { if (n.isMesh) { n.castShadow = n.receiveShadow = true; if (glowGlobe && /globe/i.test(n.material.name)) { n.material = n.material.clone(); globeMats.push(n.material); } } });
+    scene.add(o); if (isFurn) { furnObjs.push(o); o.visible = showFurn; } if (collide) pushCollider(o); if (top) ceilingParts.push(o);
+  }).catch(e => console.warn('model', id, e)));
+}
+const globeMats = [];
+
+/* --- pillars: flat walnut wood-alternative panels (calmer than slats; slats stay for the stair wall and the passage) --- */
+for (const [x0, x1, z0, z1] of PLAN.blocks) {
+  const t = 0.015;
+  if (x0 > 0) deco(x0 - t, x0, 0, H, z0, z1, M.walnut);
+  if (x1 < W) deco(x1, x1 + t, 0, H, z0, z1, M.walnut);
+  if (z0 > 0 && z0 !== 13.8) deco(x0 - (x0 > 0 ? t : 0), x1 + (x1 < W ? t : 0), 0, H, z0 - t, z0, M.walnut);
+  if (z1 < L && z1 !== 8.6) deco(x0 - (x0 > 0 ? t : 0), x1 + (x1 < W ? t : 0), 0, H, z1, z1 + t, M.walnut);
+  led(x0 > 0 ? x0 - t - 0.002 : x0, x1 < W ? x1 + t + 0.002 : x1, 0.0, 0.012, z0 - 0.01, z1 + 0.01);                 // glow at the foot
+}
+/* --- stair wall: walnut slats behind the staircase: the one big wood feature of the floor --- */
+slats('z', W, -1, 8.6, 13.8, 0, H);
+
+/* --- doors: one design for all (walnut leaf, fluted walnut strip, brass reveals, long black pull, wide walnut frame) --- */
+// axis 'x': wall plane z = at; axis 'z': wall plane x = at. dirIn: the side of the room (+1 = larger coordinate).
+// v measures from the room face of the wall into the wall. Leaf sits between v0 and v1.
+function fancyDoor(axis, at, dirIn, s0, s1, h, o = {}) {
+  const v0 = o.v0 ?? 0.07, v1 = o.v1 ?? 0.13, strip = o.strip ?? Math.min(0.32, (s1 - s0) * 0.25), frameW = o.frame ?? 0.12, wallT = o.wallT ?? T;
+  const vv = v => at - dirIn * v;
+  const D = (u0, u1, y0, y1, a, b, mat) => { const [p, q] = [vv(a), vv(b)].sort((m, n) => m - n); axis === 'x' ? deco(u0, u1, y0, y1, p, q, mat) : deco(p, q, y0, y1, u0, u1, mat); };
+  D(s0 + strip, s1, 0, h, v0, v1, M.walnut);                                                         // leaf
+  D(s0, s0 + strip, 0, h, v0 + 0.012, v1 - 0.012, M.walnutDark);                                     // fluted strip core
+  for (let u = s0 + 0.012; u + 0.026 <= s0 + strip; u += 0.04) { D(u, u + 0.026, 0, h, v0, v0 + 0.014, M.walnut); D(u, u + 0.026, 0, h, v1 - 0.014, v1, M.walnut); }
+  D(s0 + strip, s0 + strip + 0.006, 0, h, v0 - 0.001, v1 + 0.001, M.brass);                          // brass seam
+  for (const y of [h * 0.2, h * 0.4, h * 0.6, h * 0.8]) for (const [a, b] of [[v0 - 0.002, v0], [v1, v1 + 0.002]]) D(s0 + strip + 0.04, s1 - 0.04, y, y + 0.008, a, b, M.brass);
+  for (const [a, b, c] of [[v0 - 0.045, v0 - 0.025, v0], [v1 + 0.025, v1 + 0.045, v1]]) {           // long pulls, both faces
+    D(s0 + strip + 0.05, s0 + strip + 0.075, h * 0.24, h * 0.85, a, b, M.black);
+    for (const y of [h * 0.24, h * 0.85 - 0.03]) D(s0 + strip + 0.05, s0 + strip + 0.075, y, y + 0.03, Math.min(b, c), Math.max(a, c), M.brass);
+  }
+  if (o.lock !== false) D(s0 + strip + 0.1, s0 + strip + 0.16, h * 0.46, h * 0.58, v0 - 0.02, v0, M.blackGlass);   // smart lock
+  for (const [u0, u1, y0, y1] of [[s0 - frameW, s0, 0, h + frameW], [s1, s1 + frameW, 0, h + frameW], [s0 - frameW, s1 + frameW, h, h + frameW]])
+    D(u0, u1, y0, y1, -0.025, 0, M.walnut);                                                          // wide walnut architrave, room side
+  for (const u of [s0, s1 - 0.02]) D(u, u + 0.02, 0, h, 0, wallT, M.walnut); D(s0, s1, h - 0.02, h, 0, wallT, M.walnut);   // lined reveal
+  D(s0, s1, -0.02, 0.008, 0, wallT + 0.03, M.blackMarble);                                          // marble threshold
+  const [p, q] = [vv(0), vv(wallT)].sort((m, n) => m - n);
+  axis === 'x' ? block(s0, s1, p, q, 0, 2.2) : block(p, q, s0, s1, 0, 2.2);
+}
+/* --- ZONE 1: entrance / welcome (z 0 to 4.3) --- */
+fancyDoor('x', 0, 1, PLAN.frontDoor.x0, PLAN.frontDoor.x1, PLAN.frontDoor.h);
+// tall oak storage: fluted upper doors, flat lower doors, long brass pulls (ref: oak hallway cabinet)
+function tallCab(axis, at, dir, s0, s1, d, o = {}) {
+  // axis 'x': back on wall z = at, front facing dir in z; axis 'z': back on wall x = at, front facing dir in x
+  const fr = at + dir * d, B = (u0, u1, y0, y1, a, b, mat) => { const [p, q] = [a, b].sort((m, n) => m - n); axis === 'x' ? deco(u0, u1, y0, y1, p, q, mat) : deco(p, q, y0, y1, u0, u1, mat); };
+  B(s0, s1, 0.06, H - 0.01, at, fr - dir * 0.02, M.oakNatural);
+  B(s0 + 0.02, s1 - 0.02, 0, 0.06, at, fr - dir * 0.06, M.black);                                   // toe kick
+  B(s0, s1, 0.06, 1.06, fr - dir * 0.02, fr, M.oakNatural);                                          // flat lower doors
+  for (let u = s0 + 0.008; u + 0.026 <= s1 - 0.004; u += 0.04) B(u, u + 0.026, 1.08, H - 0.03, fr - dir * 0.02, fr - dir * 0.004, M.oakNatural);   // fluted uppers
+  B(s0, s1, 1.06, 1.08, fr - dir * 0.021, fr - dir * 0.017, M.black);
+  const n = (s1 - s0) > 0.7 ? 2 : 1, uc = (s0 + s1) / 2;
+  if (n === 2) B(uc - 0.002, uc + 0.002, 0.08, 1.05, fr - dir * 0.021, fr - dir * 0.017, M.black);
+  const pu = n === 2 ? [uc - 0.035, uc + 0.035] : [o.pullAt === 's0' ? s0 + 0.05 : s1 - 0.05];
+  for (const u of pu) B(u - 0.006, u + 0.006, 0.6, 1.55, fr, fr + dir * 0.025, M.brass);
+  axis === 'x' ? block(s0, s1, Math.min(at, fr), Math.max(at, fr)) : block(Math.min(at, fr), Math.max(at, fr), s0, s1);
+}
+// One L-shaped shoe unit wrapping the corner pillar: behind the door on the front wall, and right of the mirror.
+// Its two faces meet at the pillar corner, so no doors clash and the pillar space is used.
+const SH = 0.42;                                                                                                // unit depth from the front wall / mirror wall
+tallCab('x', 0, 1, SH, 1.16, SH);                                                                               // behind the door: two doors
+box(0.2, SH, 0.06, H - 0.01, 0, SH, M.oakNatural);                                                              // corner, in front of the pillar
+tallCab('z', 0.2, 1, SH, 1.2, SH - 0.2, { pullAt: 's1' });                                                      // right of the mirror
+deco(0.03, 0.2, 0.06, H - 0.01, 0.6, 1.2, M.oakNatural);
+deco(SH - 0.004, SH, 1.06, 1.08, SH, SH + 0.004, M.black);
+// Mirror wall: stone between the walnut pillars
+deco(0, 0.03, 0, H, 0.6, 3.4, M.stone);
+// Left of the mirror: open oak shelves with light, a closed shoe drawer base
+{
+  const z0 = 2.8, z1 = 3.4, d = 0.4, t = 0.022;
+  for (const z of [z0, z1 - t]) box(0.03, d, 0, H - 0.01, z, z + t, M.oakNatural);
+  box(0.03, d, 0.06, 0.62, z0 + t, z1 - t, M.oakNatural); deco(0.05, d - 0.04, 0, 0.06, z0 + t, z1 - t, M.black);
+  deco(d - 0.004, d, 0.34, 0.345, z0 + t, z1 - t, M.black); deco(d, d + 0.02, 0.5, 0.512, z0 + 0.15, z1 - 0.15, M.brass);
+  deco(d, d + 0.02, 0.22, 0.232, z0 + 0.15, z1 - 0.15, M.brass);
+  deco(0.03, 0.05, 0.62, H - 0.01, z0 + t, z1 - t, M.oakNatural);                                               // oak back
+  for (const y of [0.62, 1.05, 1.48, 1.91, 2.34]) { deco(0.05, d, y, y + 0.025, z0 + t, z1 - t, M.oakNatural); led(0.06, d - 0.03, y + 0.42 - 0.006, y + 0.42, z0 + t + 0.01, z1 - t - 0.01); }
+}
+for (const z of [1.2, 2.8 - 0.012]) led(0.03, 0.43, H - 0.01, H - 0.004, z, z + 0.012);                       // light washing the cabinet sides
+const MC = 2.0;                                                                                                 // mirror centre (z)
+{
+  const blob = (k) => {                                                                                         // irregular pebble, shape in the wall plane (-z, y)
+    const pts = [];
+    for (let i = 0; i < 160; i++) {
+      const a = i / 160 * Math.PI * 2;
+      const r = 1 + 0.09 * Math.sin(2 * a + 0.9) + 0.06 * Math.cos(3 * a - 0.5) + 0.035 * Math.sin(5 * a + 1.7);
+      const lean = 0.12 * Math.sin(a) ;                                                                         // top leans to one side
+      pts.push(new THREE.Vector2(-(MC + 0.05 + (Math.cos(a) * 0.56 + lean * 0.5) * r * k), 1.78 + Math.sin(a) * 0.78 * r * k));
+    }
+    return new THREE.Shape(pts);
+  };
+  const piece = (k, x, dep, mat) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(blob(k), { depth: dep, bevelEnabled: false, curveSegments: 4 }), mat); m.rotation.y = Math.PI / 2; m.position.x = x; add(m, { shadow: false }); };
+  slats('z', 0.03, 1, MC - 0.45, MC + 0.65, 0, H);                                                              // fluted walnut panel behind the mirror, slightly off-centre
+  led(0.07, 0.09, H - 0.03, H - 0.02, MC - 0.45, MC + 0.65, M.ledWarm, true);
+  piece(1.045, 0.066, 0.004, M.ledWarm);                                                                        // backlight glow
+  piece(1.0, 0.075, 0.02, M.mirror);                                                                             // frameless mirror, standing off the wall
+}
+// floating console, centred under the mirror: fluted walnut front, walnut top, light underneath
+{
+  const z0 = MC - 0.65, z1 = MC + 0.65, d = 0.4, y0 = 0.7, y1 = 0.88;
+  box(0.065, d - 0.016, y0, y1, z0, z1, M.walnutDark);
+  for (let z = z0 + 0.008; z + 0.026 <= z1 - 0.004; z += 0.04) deco(d - 0.016, d, y0, y1, z, z + 0.026, M.walnut);
+  deco(0.03, d + 0.01, y1, y1 + 0.025, z0 - 0.01, z1 + 0.01, M.walnut);
+  led(0.06, d - 0.04, y0 - 0.012, y0, z0 + 0.05, z1 - 0.05);
+}
+led(0.035, 0.06, H - 0.04, H - 0.022, 1.22, 2.78, M.ledWarm, true);                                         // grazing light down the stone
+// Other side of the door (right): coffee corner after the reference: cream fluted panel, a faceted floating walnut
+// shelf with a drawer in the corner, light underneath, and a slim black pendant above
+{
+  const x0 = 2.82, x1 = 3.8;
+  for (let x = x0 + 0.006; x + 0.024 <= x1; x += 0.035) deco(x, x + 0.024, 0, H, 0.004, 0.022, M.moulding);   // fluted panel on the front wall
+  deco(x0, x1, 0, H, 0, 0.006, M.moulding);
+  const sh = new THREE.Shape([[2.86, 0], [x1, 0], [x1, 0.47], [3.6, 0.55], [3.06, 0.55], [2.86, 0.38]].map(([x, z]) => new THREE.Vector2(x, -z)));
+  const slab = (y0, y1, mat) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }), mat); m.rotation.x = -Math.PI / 2; m.position.y = y0; m.castShadow = m.receiveShadow = true; add(m); };
+  slab(0.8, 1.02, M.walnut);                                                                                     // faceted shelf
+  deco(3.09, 3.58, 0.83, 0.99, 0.55, 0.552, M.walnutDark); deco(3.1, 3.57, 0.84, 0.98, 0.552, 0.556, M.walnut);  // drawer front
+  led(2.95, 3.7, 0.792, 0.8, 0.05, 0.45);                                                                        // light under the shelf
+  add(mkCyl(0.004, 1.95, H, 3.35, 0.3, M.black), { ceiling: true });                                             // pendant: slim black cylinder
+  add(mkCyl(0.04, 1.65, 1.95, 3.35, 0.3, M.black, 40)); add(mkCyl(0.03, 1.645, 1.652, 3.35, 0.3, M.bulb, 32));
+  deco(3.0, 3.24, 1.02, 1.3, 0.06, 0.32, M.steel); deco(3.01, 3.23, 1.06, 1.27, 0.32, 0.324, M.blackGlass);   // compact espresso machine
+  deco(3.06, 3.18, 1.02, 1.035, 0.15, 0.3, M.black);
+  block(2.86, x1, 0, 0.55, 0.8, 1.3);
+}
+FURN = true;
+add(mkCyl(0.035, 1.035, 1.11, 3.12, 0.36, M.cream, 32));                                                     // cup
+model('ceramic_vase_02', 3.6, 1.02, 0.18, { s: 0.75 }); model('potted_plant_04', 3.6, 1.2, 0.18, { s: 0.42 });
+for (const [i, c] of [0xe6dccb, 0xc9b99e].entries()) deco(3.35, 3.62, 1.02 + i * 0.03, 1.05 + i * 0.03, 0.3 + i * 0.01, 0.48 - i * 0.01, std({ color: c, roughness: 0.7 }));
+add(mkCyl(0.06, 1.08, 1.13, 3.49, 0.39, M.black, 40, 0.075));                                                 // black bowl on the books
+add(mkCyl(0.03, 1.02, 1.08, 3.3, 0.45, M.glass, 32)); add(mkCyl(0.025, 1.02, 1.06, 3.3, 0.45, M.cream, 32));   // candle
+model('ceramic_vase_02', 0.2, 0.905, MC + 0.42, { s: 0.8 }); model('wooden_bowl_01', 0.2, 0.905, MC - 0.38, { s: 0.6 });
+model('ceramic_vase_04', 0.22, 0.645, 3.1, { s: 0.5 }); model('ceramic_vase_01', 0.22, 1.075, 3.1, { s: 0.5 }); model('potted_plant_04', 0.22, 1.505, 3.1, { s: 0.4 }); model('ceramic_vase_03', 0.22, 1.935, 3.1, { s: 0.45 });
+for (const [i, c] of [0x2c4639, 0xc9b99e, 0xe6dccb].entries()) deco(0.08, 0.32, 1.505 + 0.42 * 0 + i * 0.03 - 0.43, 1.535 + i * 0.03 - 0.43, 2.86 + i * 0.01, 3.0 - i * 0.01, std({ color: c, roughness: 0.7 }));
+model('potted_plant_02', 3.55, 0, 3.3, { s: 1.5 }); block(3.25, 3.8, 3.0, 3.6);                          // monstera by the pillar
+FURN = false;
+
+/* --- ZONE 2: reception by the big window (z 4.3 to 8.3) --- */
+FURN = true; floorPlane(0.75, 3.55, 4.95, 7.65, M.rugRecep, 0.006, [2.8, 2.7]);
+FURN = false;
+const sofa = (cx, cz, rot, w, d, o = {}) => furn(cx, cz, rot, ({ b, g }) => {
+  const X = w / 2, Z = d / 2, back = o.back ?? 0.8, fab = o.fab ?? M.greige;
+  b(-X + 0.05, X - 0.05, 0, 0.07, -Z + 0.05, Z - 0.05, M.black, 0.01);                                 // recessed plinth: the sofa floats
+  b(-X, X, 0.07, 0.38, -Z, Z, fab); b(-X, X, 0.38, back, -Z, -Z + 0.2, fab);
+  b(-X, -X + 0.16, 0.38, 0.6, -Z, Z, fab); b(X - 0.16, X, 0.38, 0.6, -Z, Z, fab);
+  const n = w > 1.9 ? 3 : 2, iw = (w - 0.32) / n;
+  for (let i = 0; i < n; i++) { const x0 = -X + 0.16 + i * iw; b(x0 + 0.006, x0 + iw - 0.006, 0.38, 0.52, -Z + 0.2, Z - 0.02, fab, 0.05); b(x0 + 0.012, x0 + iw - 0.012, 0.52, back - 0.02, -Z + 0.2, -Z + 0.38, fab, 0.07); }
+  (o.pillows || []).forEach(([x, mat]) => { const p = rmk(x - 0.22, x + 0.22, 0.5, 0.92, -0.07, 0.07, mat, 0.06); p.position.set(x, 0.7, -Z + 0.46); p.scale.y = Math.min(1, (back - 0.45) / 0.42); p.rotation.x = -0.22; g.add(p); });
+});
+// lounge chair: rounded green velvet tub on a recessed black plinth
+const lounge = (cx, cz, rot) => furn(cx, cz, rot, ({ b }) => {
+  b(-0.33, 0.33, 0, 0.05, -0.33, 0.33, M.black, 0.01);
+  b(-0.39, 0.39, 0.05, 0.4, -0.39, 0.39, M.velvet, 0.08);
+  b(-0.39, 0.39, 0.4, 0.76, -0.39, -0.17, M.velvet, 0.1);
+  b(-0.39, -0.25, 0.4, 0.6, -0.39, 0.37, M.velvet, 0.07); b(0.25, 0.39, 0.4, 0.6, -0.39, 0.37, M.velvet, 0.07);
+  b(-0.25, 0.25, 0.4, 0.5, -0.17, 0.37, M.velvet, 0.05);
+});
+FURN = true; sofa(0.5, 6.3, Math.PI / 2, 2.3, 0.92, { pillows: [[-0.75, M.terracotta], [0.75, M.velvet], [0.28, M.cream]] });
+FURN = false;
+FURN = true; lounge(3.2, 5.6, -Math.PI / 2); lounge(3.2, 7.0, -Math.PI / 2);                                            // facing the sofa, backs to the window
+FURN = false;
+FURN = true; add(mkCyl(0.42, 0.34, 0.38, 1.75, 6.3, M.travertine, 64)); add(mkCyl(0.26, 0, 0.34, 1.75, 6.3, M.travertine, 64, 0.22)); block(1.33, 2.17, 5.88, 6.72, 0, 0.38);
+FURN = false;
+FURN = true; add(mkCyl(0.22, 0.5, 0.52, 3.5, 6.3, M.black, 48)); add(mkCyl(0.015, 0, 0.5, 3.5, 6.3, M.black)); add(mkCyl(0.14, 0, 0.012, 3.5, 6.3, M.black)); block(3.3, 3.7, 6.1, 6.5, 0, 0.52);   // side table between the chairs
+FURN = false;
+FURN = true; model('ceramic_vase_02', 1.62, 0.38, 6.18, { s: 0.75 }); model('wooden_bowl_01', 1.9, 0.38, 6.45, { s: 0.9 }); model('ceramic_vase_03', 3.5, 0.52, 6.3, { s: 0.45 });
+FURN = false;
+deco(0.0, 0.035, 1.2, 2.2, 5.6, 7.0, M.black); add(mk(0.035, 0.04, 1.23, 2.17, 5.63, 6.97, M.art));                    // canvas, thin black frame
+deco(0.04, 0.09, 2.2, 2.23, 5.9, 6.7, M.brass); led(0.05, 0.09, 2.195, 2.2, 5.95, 6.65);                                    // picture light
+FURN = true; add(mkCyl(0.15, 0, 0.03, 0.35, 8.0, M.black)); add(mkCyl(0.012, 0.03, 1.55, 0.35, 8.0, M.black));                           // floor lamp
+FURN = false;
+FURN = true; add(mkCyl(0.2, 1.42, 1.65, 0.35, 8.0, M.cream, 48, 0.14)); led(0.3, 0.4, 1.42, 1.425, 7.95, 8.05, M.bulb);
+FURN = false;
+FURN = true; block(0.2, 0.5, 7.85, 8.15);
+FURN = false;
+
+/* --- ZONE 3: storage built into the long flight + bookshelf divider --- */
+// Flush handleless cabinets fill the space under the top landing and the long flight. Their fronts sit
+// 2 cm behind the stair edge (x = 2.8), so the storage takes no width from the room.
+const SF = FX + 0.02, SD = 10.1, DV_Z1 = 8.92;                 // front plane; doors up to SD, a plain flush panel behind the sofa
+const under = [steps.find(s => s.part === 'landing' && zr(s.poly)[0] === S.top.z0), ...longSteps];
+for (const st of under) {
+  const [z0, z1] = zr(st.poly), y1 = st.bottom - 0.015;
+  if (y1 < 0.2) continue;
+  box(SF, W - 0.04, 0.06, y1, z0, z1, M.oakNatural);
+  deco(SF + 0.03, W - 0.06, 0, 0.06, z0, z1, M.black);                                                // recessed toe kick
+}
+// two storage doors between the divider and SD: slightly wider joints and slim brass finger pulls, so they read as doors
+{ const z0 = DV_Z1, zm = (z0 + SD) / 2;
+  for (const z of [z0, zm, SD]) deco(SF - 0.004, SF, 0.08, 1.78, z - 0.003, z + 0.003, M.black);
+  deco(SF - 0.004, SF, 1.78, 1.786, z0, SD, M.black);
+  for (const z of [zm - 0.05, zm + 0.044]) deco(SF - 0.018, SF, 0.85, 1.35, z, z + 0.006, M.brass); }
+led(SF + 0.01, SF + 0.04, 0.045, 0.055, 8.62, 12.68);                                                // light line at the toe kick
+// Divider (ref: oak slat screen with a lit shelf column and a low cabinet). It sits under the front edge of the top flight, so the slats
+// stop at the underside of each step; the shelf column, clear of the stair, runs to the ceiling.
+const DV = { x0: 1.3, xc: 1.64, x1: 2.8, z0: 8.6, z1: 8.92 };   // flush with the pillar and the storage end
+{
+  const { x0, xc, x1, z0, z1 } = DV, zm = (z0 + z1) / 2;
+  for (const x of [x0, xc - 0.025]) box(x, x + 0.025, 0, H, z0, z1, M.oak);                                // column sides
+  deco(x0 + 0.025, xc - 0.025, 0, H, zm - 0.01, zm + 0.01, M.oak);                                          // column back, lit
+  for (const y of [0.0, 0.5, 0.95, 1.4, 1.85, 2.3]) { deco(x0 + 0.025, xc - 0.025, y, y + 0.03, z0, z1, M.oak); if (y > 0) led(x0 + 0.03, xc - 0.03, y - 0.005, y, z0 + 0.02, z1 - 0.02); }
+  for (const z of [z0 + 0.01, z1 - 0.016]) led(x0 + 0.03, xc - 0.03, H - 0.012, H - 0.004, z, z + 0.006);  // downlights in the cap
+  const cab = 2.12;
+  box(cab, x1, 0.06, 0.56, z0 - 0.04, z1 + 0.04, M.oak); deco(cab + 0.02, x1 - 0.02, 0, 0.06, z0, z1, M.black);
+  deco((cab + x1) / 2 - 0.002, (cab + x1) / 2 + 0.002, 0.08, 0.54, z0 - 0.042, z1 + 0.042, M.black);
+  deco(cab, x1, 0.56, 0.585, z0 - 0.05, z1 + 0.05, M.oak);
+  led(cab + 0.02, x1 - 0.02, 0.045, 0.06, z1 + 0.04, z1 + 0.05);
+  const topSteps = steps.filter(st => st.part === 'top');
+  for (let x = xc + 0.035; x < x1 - 0.02; x += 0.095) {                                                      // 45 x 70 mm oak slats, 50 mm gaps
+    const st = topSteps.find(q => { const [a, b] = xr(q.poly); return x >= a - 0.001 && x + 0.045 <= b + 0.03; });
+    const y1 = (st ? st.bottom : H) - 0.005, y0 = x + 0.045 > cab ? 0.585 : 0;
+    deco(x, x + 0.045, y0, y1, zm - 0.035, zm + 0.035, M.oak);
+  }
+  block(x0, x1, z0 - 0.05, z1 + 0.05);
+}
+FURN = true;
+model('potted_plant_04', 1.47, 0.53, 8.76, { s: 0.42 }); model('ceramic_vase_04', 1.47, 0.98, 8.76, { s: 0.5 });
+model('ceramic_vase_01', 1.47, 1.43, 8.76, { s: 0.55 }); model('ceramic_vase_03', 1.47, 1.88, 8.76, { s: 0.45 });
+for (const [i, c] of [0x2c4639, 0xc9b99e, 0xe6dccb].entries()) deco(2.25, 2.5, 0.585 + i * 0.03, 0.615 + i * 0.03, 8.65 + i * 0.01, 8.87 - i * 0.01, std({ color: c, roughness: 0.7 }));
+model('wooden_bowl_01', 2.37, 0.675, 8.76, { s: 0.45 }); model('ceramic_vase_02', 2.68, 0.585, 8.76, { s: 0.6 });
+model('potted_plant_02', 1.75, 0, 9.2, { s: 1.2 }); block(1.55, 1.95, 9.0, 9.4);                       // plant behind the slats
+FURN = false;
+
+/* --- ZONE 4: living room: sofa pulled into the room after the storage, facing the embedded TV --- */
+FURN = true; floorPlane(0.7, 2.75, 9.4, 12.6, M.rugLiving, 0.006, [2.05, 3.2]);
+FURN = false;
+FURN = true; sofa(2.34, 11.4, -Math.PI / 2, 2.35, 0.9, { back: 0.78, pillows: [[-0.8, M.velvet], [0.8, M.terracotta], [0.3, M.cream]] });
+FURN = false;
+FURN = true; add(mkCyl(0.3, 0.33, 0.37, 1.4, 11.15, M.travertine, 64)); add(mkCyl(0.2, 0, 0.33, 1.4, 11.15, M.travertine, 64, 0.17));   // nesting travertine tables
+FURN = false;
+FURN = true; add(mkCyl(0.22, 0.25, 0.28, 1.5, 11.75, M.blackMarble, 64)); add(mkCyl(0.14, 0, 0.25, 1.5, 11.75, M.black, 48));
+FURN = false;
+FURN = true; block(1.1, 1.72, 10.85, 11.97, 0, 0.37);
+FURN = false;
+FURN = true; model('ceramic_vase_03', 1.35, 0.37, 11.1, { s: 0.45 }); deco(1.4, 1.6, 0.37, 0.41, 11.25, 11.42, M.book[1]);
+FURN = false;
+/* embedded TV wall, amped up: stone wall, backlit green marble slab, fluted walnut columns, sconces, styled console */
+const TV = { z0: 9.55, z1: 13.52, c: 11.4 };
+led(0.035, 0.06, H - 0.04, H - 0.022, TV.z0 + 0.02, TV.z1 - 0.02, M.ledWarm, true);                             // grazing light down the TV wall
+deco(0, 0.03, 0, H, TV.z0, TV.z1, M.stone);                                                         // travertine-look wall panel, floor to ceiling
+led(0.03, 0.045, 0.02, H - 0.02, TV.z0, TV.z0 + 0.015); led(0.03, 0.045, 0.02, H - 0.02, TV.z1 - 0.015, TV.z1);
+deco(0.03, 0.065, 0.58, 2.3, TV.c - 1.05, TV.c + 1.05, M.stairGreen);                                // book-matched green marble slab behind the TV
+led(0.03, 0.036, 0.555, 2.325, TV.c - 1.075, TV.c + 1.075, M.ledSoft);                                         // backlight halo around the slab
+for (const side of [-1, 1]) {                                                                       // fluted walnut columns, lit from inside the top
+  const z0 = side < 0 ? TV.c - 1.55 : TV.c + 1.15, z1 = z0 + 0.4;
+  slats('z', 0.03, 1, z0, z1, 0, H);
+  led(0.05, 0.07, H - 0.03, H - 0.02, z0, z1, M.ledWarm, true);
+}
+deco(0.065, 0.1, 0.98, 1.79, TV.c - 0.72, TV.c + 0.72, M.blackGlass); add(mk(0.1, 0.101, 1.0, 1.77, TV.c - 0.7, TV.c + 0.7, M.screen), { shadow: false });   // 65" TV on the slab
+led(0.065, 0.07, 0.975, 1.795, TV.c - 0.725, TV.c + 0.725, M.ledSoft);                                    // soft glow behind the TV
+box(0.03, 0.44, 0.2, 0.48, TV.c - 1.5, TV.c + 1.5, M.walnut);                                       // long floating walnut console
+deco(0.03, 0.46, 0.48, 0.5, TV.c - 1.52, TV.c + 1.52, M.blackMarble);                               // black marble top
+for (const z of [TV.c - 0.75, TV.c, TV.c + 0.75]) deco(0.44, 0.444, 0.22, 0.46, z - 0.002, z + 0.002, M.black);
+led(0.05, 0.42, 0.186, 0.2, TV.c - 1.45, TV.c + 1.45);
+deco(0.065, 0.13, 0.62, 0.68, TV.c - 0.5, TV.c + 0.5, M.black);                                      // soundbar
+FURN = true;                                                                                         // styling on the console
+model('ceramic_vase_01', 0.22, 0.5, TV.c - 1.3, { s: 0.75 }); model('ceramic_vase_03', 0.25, 0.5, TV.c - 1.1, { s: 0.5 });
+for (const [i, c] of [0x2c4639, 0xc9b99e, 0x7a4b33, 0xe6dccb].entries()) deco(0.12, 0.4, 0.5 + i * 0.035, 0.535 + i * 0.035, TV.c + 0.9 + i * 0.01, TV.c + 1.12 - i * 0.012, std({ color: c, roughness: 0.7 }));   // book stack
+add(mkSph(0.07, 0.26, 0.71, TV.c + 1.0, M.brass));                                                   // brass sphere on the books
+model('wooden_bowl_01', 0.24, 0.5, TV.c + 1.35, { s: 0.55 }); model('potted_plant_04', 0.22, 0.5, TV.c - 0.85, { s: 0.45 });
+FURN = false;
+FURN = true; model('potted_plant_01', 0.42, 0, 13.95, { s: 1.5 }); block(0.2, 0.65, 13.7, 14.2);       // tall plant, before the dining wall
+FURN = false;
+
+/* --- ZONE 5: dining (z 13.8 to 18.2, centred on the side door) --- */
+deco(0, 0.02, 0, H, 14.3, 17.7, M.marbleWall);                                                     // book-matched marble-look wall
+led(0.02, 0.035, 0.02, H - 0.02, 14.3, 14.315); led(0.02, 0.035, 0.02, H - 0.02, 17.685, 17.7);
+led(0.025, 0.05, H - 0.04, H - 0.022, 14.32, 17.68, M.ledWarm, true);                                        // grazing light down the marble wall
+FURN = true; box(1.4, 2.35, 0.72, 0.76, 14.8, 16.6, M.marble); for (const z of [15.05, 16.3]) box(1.6, 2.15, 0, 0.72, z, z + 0.05, M.black);
+FURN = false;
+const chair = (cx, cz, rot) => furn(cx, cz, rot, ({ b }) => {
+  for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) b(x - 0.015, x + 0.015, 0, 0.44, z - 0.015, z + 0.015, M.black, 0.005);
+  b(-0.23, 0.23, 0.44, 0.52, -0.23, 0.23, M.boucle, 0.03); b(-0.22, 0.22, 0.52, 0.9, -0.25, -0.19, M.boucle, 0.03);
+});
+FURN = true; for (const z of [15.1, 15.7, 16.3]) { chair(1.12, z, Math.PI / 2); chair(2.63, z, -Math.PI / 2); }
+FURN = false;
+deco(1.85, 1.9, 1.68, 1.72, 14.9, 16.5, M.black); led(1.855, 1.895, 1.675, 1.68, 14.92, 16.48, M.ledNeutral);                // linear pendant
+for (const z of [15.0, 16.4]) add(mkCyl(0.003, 1.72, H, 1.875, z, M.black), { ceiling: true });
+fancyDoor('z', W, -1, PLAN.sideDoor.z0, PLAN.sideDoor.z1, PLAN.sideDoor.h);                         // side door: same design as the front door
+
+/* --- kitchen front (ref): 2 m closed bar with a green marble top between two 50 cm glass display cabinets --- */
+const BAR = { x0: 1.5, x1: 3.5, z0: R.z0 - 0.05, z1: R.z0 + 0.8, top: 0.95 };
+box(BAR.x0, BAR.x1, 0.06, BAR.top - 0.03, BAR.z0, BAR.z1, M.oak); deco(BAR.x0 + 0.03, BAR.x1 - 0.03, 0, 0.06, BAR.z0 + 0.04, BAR.z1 - 0.04, M.black);
+slats('x', BAR.z0, -1, BAR.x0, BAR.x1, 0.06, BAR.top - 0.03, { mat: M.oak });                                     // fluted oak bar front, hall side
+deco(BAR.x0 - 0.02, BAR.x1 + 0.02, BAR.top - 0.03, BAR.top + 0.01, BAR.z0 - 0.05, BAR.z1 + 0.3, M.stairGreen); // green marble top, overhang for stools
+led(BAR.x0, BAR.x1, BAR.top - 0.045, BAR.top - 0.032, BAR.z0 - 0.04, BAR.z0 - 0.02);                           // light washing the fluted front
+for (const [x0, x1, wallSide] of [[R.x0 + 0.05, BAR.x0, -1], [BAR.x1, W, 1]]) {                                 // display cabinets
+  const z0 = R.z0 - 0.05, z1 = R.z0 + 0.55, y1 = R.open, f = 0.025;
+  for (const x of [x0, x1 - f]) for (const z of [z0, z1 - f]) deco(x, x + f, 0, y1, z, z + f, M.black);         // black metal frame
+  deco(x0, x1, 0, 0.06, z0, z1, M.black); deco(x0, x1, y1 - 0.04, y1, z0, z1, M.black);
+  const wx = wallSide < 0 ? x0 : x1 - 0.02; deco(wx, wx + 0.02, 0.06, y1 - 0.04, z0 + f, z1 - f, M.oak);        // oak back against the wall
+  for (const [a0, a1, b0, b1] of [[x0 + f, x1 - f, z0, z0 + 0.008], [x0 + f, x1 - f, z1 - 0.008, z1], [wallSide < 0 ? x1 - 0.008 : x0, wallSide < 0 ? x1 : x0 + 0.008, z0 + f, z1 - f]])
+    add(mk(a0, a1, 0.06, y1 - 0.04, b0, b1, M.glass), { shadow: false });                                        // glass on three sides
+  for (const y of [0.45, 0.85, 1.25, 1.65, 2.0]) add(mk(x0 + f, x1 - f, y, y + 0.01, z0 + f, z1 - f, M.glass), { shadow: false });
+  for (const z of [z0 + f + 0.004, z1 - f - 0.01]) led(wallSide < 0 ? x0 + 0.02 : x1 - 0.028, wallSide < 0 ? x0 + 0.028 : x1 - 0.02, 0.08, y1 - 0.06, z, z + 0.006);
+  const cx = (x0 + x1) / 2;                                                                                       // glassware and bowls
+  for (const y of [0.46, 0.86, 1.26]) for (const dz of [-0.12, 0, 0.12]) { add(mkCyl(0.012, y, y + 0.1, cx - 0.08, R.z0 + 0.25 + dz, M.glass, 24)); add(mkCyl(0.035, y + 0.1, y + 0.18, cx - 0.08, R.z0 + 0.25 + dz, M.glass, 24, 0.04)); }
+  for (const y of [0.46, 0.86, 1.66, 2.01]) add(mkCyl(0.07, y, y + 0.05, cx + 0.08, R.z0 + 0.25, M.cream, 40, 0.09));
+  add(mkCyl(0.05, 1.66, 1.88, cx - 0.06, R.z0 + 0.25, M.glass, 32, 0.03));                                     // carafe
+  block(x0, x1, z0, z1);
+}
+block(BAR.x0, BAR.x1, BAR.z0, BAR.z1 + 0.3, 0, BAR.top + 0.01);
+const stool = (x, z) => { add(mkCyl(0.18, 0.62, 0.68, x, z, M.velvet)); add(mkCyl(0.025, 0.02, 0.62, x, z, M.black)); add(mkCyl(0.17, 0, 0.02, x, z, M.black)); add(mkCyl(0.16, 0.3, 0.31, x, z, M.brass, 28, 0.16)); block(x - 0.18, x + 0.18, z - 0.18, z + 0.18, 0, 0.68); };
+FURN = true; for (const x of [1.95, 2.5, 3.05]) stool(x, R.z0 + 1.35);                                         // stools on the kitchen side
+FURN = false;
+for (const x of [2.0, 3.0]) model('modern_ceiling_lamp_01', x, H + 0.12, R.z0 + 0.55, { s: 0.62, top: true, glowGlobe: true });   // two globes over the bar
+
+/* --- ZONE 6: passage beside the kitchen (x 0 to 0.95, z 18.2 to 22.2, bathroom door at the end) --- */
+slats('z', 0, 1, R.z0, PE, 0, H);
+// kitchen door: walnut leaf with brass reveals, standing open into the kitchen
+deco(R.x0 + 0.02, R.x0 + 0.86, 0, 2.03, R.door.z1 - 0.06, R.door.z1 - 0.02, M.walnut);
+for (const y of [0.5, 1.0, 1.5]) deco(R.x0 + 0.08, R.x0 + 0.8, y, y + 0.008, R.door.z1 - 0.062, R.door.z1 - 0.018, M.brass);
+block(R.x0, R.x0 + 0.86, R.door.z1 - 0.07, R.door.z1);
+fancyDoor('x', PE, -1, 0.12, 0.88, 2.05, { v0: 0.03, v1: 0.07, strip: 0.2, frame: 0.06, wallT: 0.1, lock: false });   // bathroom door, closed for now
+
+/* --- ZONE 7: kitchen (x 1 to 4, z 18.2 to 24.2) --- */
+const KB = 0.9;
+box(1.05, 1.75, 0, 2.3, 23.55, L, M.oak); for (const y of [0.9, 1.6]) deco(1.08, 1.72, y, y + 0.004, 23.545, 23.55, M.black);   // tall fridge unit
+box(1.75, 2.35, 0, 2.3, 23.55, L, M.oak); deco(1.85, 2.25, 1.0, 1.6, 23.545, 23.55, M.blackGlass); deco(1.85, 2.25, 1.65, 1.95, 23.545, 23.55, M.blackGlass);   // oven tower
+box(2.35, W, 0.1, KB - 0.04, 23.6, L, M.cab); deco(2.35, W, 0, 0.1, 23.65, L, M.black); deco(2.35, W, KB - 0.04, KB, 23.58, L, M.quartz);
+box(3.4, W, 0.1, KB - 0.04, 19.1, 23.6, M.cab); deco(3.45, W, 0, 0.1, 19.1, 23.6, M.black); deco(3.38, W, KB - 0.04, KB, 19.1, 23.6, M.quartz);
+for (let x = 2.95; x < W; x += 0.6) deco(x, x + 0.004, 0.12, KB - 0.06, 23.595, 23.6, M.black);
+for (let z = 19.7; z < 23.6; z += 0.6) deco(3.395, 3.4, 0.12, KB - 0.06, z, z + 0.004, M.black);
+deco(2.35, W, KB, 1.5, L - 0.02, L, M.marbleWall); deco(W - 0.02, W, KB, 1.5, 19.1, 23.6, M.marbleWall);                   // backsplash
+box(2.35, W, 1.5, 2.45, 23.85, L, M.cab, false); led(2.38, W - 0.03, 1.49, 1.5, 23.86, 23.9);                              // upper cabinets, honey oak
+box(3.65, W, 1.5, 2.45, 19.1, 21.35, M.cab, false); box(3.65, W, 1.5, 2.45, 22.1, 23.6, M.cab, false);
+for (let x = 2.95; x < W - 0.1; x += 0.6) deco(x, x + 0.004, 1.52, 2.43, 23.845, 23.85, M.black);
+for (const z of [19.95, 22.07]) deco(3.645, 3.65, 1.52, 2.43, z, z + 0.004, M.black);
+deco(2.75, 3.35, KB, KB + 0.004, 23.68, 24.08, M.blackGlass); add(mkCyl(0.015, KB, 1.2, 3.05, 24.1, M.steel)); deco(3.04, 3.06, 1.18, 1.2, 23.95, 24.1, M.steel);
+deco(3.45, 3.95, KB, KB + 0.006, 21.45, 22, M.blackGlass); deco(3.5, W, 1.65, 2.45, 21.4, 22.05, M.steel);                   // hob + hood
+FURN = true; model('wooden_bowl_01', 2.5, BAR.top + 0.01, R.z0 + 0.45, { s: 0.8 }); model('potted_plant_04', 3.7, KB, 23.95, { s: 0.5 }); model('ceramic_vase_03', 3.8, KB, 19.3, { s: 0.5 });
+FURN = false;
+
+/* --- windows: sheer linen curtains in recessed ceiling pockets, drawn open --- */
+function curtain(x, z0, z1) {
+  const g = new THREE.PlaneGeometry(z1 - z0, H - 0.08, 80, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 22) * 0.025);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, M.curtain); m.rotation.y = -Math.PI / 2; m.position.set(x, (H - 0.08) / 2 + 0.02, (z0 + z1) / 2);
+  add(m, { shadow: false });
+}
+for (const w of PLAN.rightWindows) {
+  curtain(3.91, w.z0 - 0.15, w.z0 + 0.35); curtain(3.91, w.z1 - 0.35, w.z1 + 0.15);
+  add(mk(3.85, 3.97, H - 0.025, H - 0.02, w.z0 - 0.2, w.z1 + 0.2, M.walnutDark), { ceiling: true, shadow: false });
+}
+
+/* --- wall panels (بانوهات): slim mouldings in the wall colour, a tall frame over a low dado frame --- */
+// axis 'z': wall plane x = at, facing dir in x; axis 'x': wall plane z = at, facing dir in z. s0..s1 along the wall.
+function moulding(axis, at, dir, s0, s1, y0, y1) {
+  const w = 0.04, d = 0.018, a0 = Math.min(at, at + dir * d), a1 = Math.max(at, at + dir * d);
+  const bar = (u0, u1, v0, v1) => add(axis === 'z' ? rmk(a0, a1, v0, v1, u0, u1, M.moulding, 0.007) : rmk(u0, u1, v0, v1, a0, a1, M.moulding, 0.007));
+  bar(s0, s1, y0, y0 + w); bar(s0, s1, y1 - w, y1); bar(s0, s0 + w, y0 + w, y1 - w); bar(s1 - w, s1, y0 + w, y1 - w);
+}
+function panelBay(axis, at, dir, s0, s1, tall = false) {
+  if (tall) moulding(axis, at, dir, s0, s1, 0.18, 2.45);
+  else { moulding(axis, at, dir, s0, s1, 0.18, 0.85); moulding(axis, at, dir, s0, s1, 1.0, 2.45); }
+}
+function chairRail(axis, at, dir, s0, s1) {                                                          // thin rail between the two rows
+  const d = 0.012, a0 = Math.min(at, at + dir * d), a1 = Math.max(at, at + dir * d);
+  add(axis === 'z' ? rmk(a0, a1, 0.905, 0.94, s0, s1, M.moulding, 0.006) : rmk(s0, s1, 0.905, 0.94, a0, a1, M.moulding, 0.006));
+}
+// slim brass linear sconce with an up/down wash on the wall (refs: panels 30, 55, 69, 70)
+const washTex = (() => {
+  const [c, g] = cv(128, 512), img = g.createImageData(128, 512);
+  for (let y = 0; y < 512; y++) for (let x = 0; x < 128; x++) {
+    const v = Math.abs(y - 256) / 256, spread = 0.12 + v * 0.55, u = (x - 64) / 64;
+    const a = Math.exp(-(u * u) / (spread * spread)) * Math.pow(1 - v, 1.6) * (v < 0.05 ? v / 0.05 : 1);
+    const k = (y * 128 + x) * 4; img.data[k] = 255; img.data[k + 1] = 210; img.data[k + 2] = 150; img.data[k + 3] = Math.min(255, a * 255);
+  }
+  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const washMats = [];
+function sconce(axis, at, dir, s, yc = 1.7) {
+  const P = (off, u0, u1, v0, v1, mat) => axis === 'z' ? mk(Math.min(at + dir * off[0], at + dir * off[1]), Math.max(at + dir * off[0], at + dir * off[1]), v0, v1, u0, u1, mat) : mk(u0, u1, v0, v1, Math.min(at + dir * off[0], at + dir * off[1]), Math.max(at + dir * off[0], at + dir * off[1]), mat);
+  add(P([0, 0.012], s - 0.035, s + 0.035, yc - 0.06, yc + 0.06, M.brass));                            // wall plate
+  add(P([0.012, 0.05], s - 0.022, s + 0.022, yc - 0.24, yc + 0.24, M.brass));                         // slim body
+  add(P([0.05, 0.053], s - 0.008, s + 0.008, yc - 0.22, yc + 0.22, M.bulb), { shadow: false });        // glowing slot
+  const m = new THREE.MeshBasicMaterial({ map: washTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 });
+  washMats.push(m);
+  const wash = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.9), m);
+  if (axis === 'z') { wash.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; wash.position.set(at + dir * 0.004, yc, s); }
+  else { wash.rotation.y = dir > 0 ? 0 : Math.PI; wash.position.set(s, yc, at + dir * 0.004); }
+  wash.userData.noPT = true; add(wash, { shadow: false });
+}
+// reception wall behind the sofa (left wall): five bays, the art in the tall middle one, sconces in the outer bays
+for (const [a, b, tall] of [[4.45, 5.15], [5.3, 7.3, true], [7.45, 8.15], [8.3, 9.4]]) panelBay('z', 0, 1, a, b, tall);
+for (const [a, b] of [[4.45, 5.15], [7.45, 9.75]]) chairRail('z', 0, 1, a, b);
+sconce('z', 0, 1, 4.8, 1.72); sconce('z', 0, 1, 7.8, 1.72);
+// right wall between the big window and the pillar
+panelBay('z', W, -1, 7.65, 8.2);
+// dining: right wall either side of the side door, each with a sconce
+panelBay('z', W, -1, 14.1, 15.3); panelBay('z', W, -1, 16.9, 18.05);   // panels either side of the side door
+sconce('z', W, -1, 14.7, 1.72); sconce('z', W, -1, 17.47, 1.72);
+// kitchen-side wall: painted, with panels and sconces, so only one wall of the passage is wood
+{
+  const at = R.x0 - t2 / 2;
+  panelBay('z', at, -1, R.z0 + 0.2, R.door.z0 - 0.25); panelBay('z', at, -1, R.door.z1 + 0.25, PE - 0.15);
+  chairRail('z', at, -1, R.z0 + 0.2, R.door.z0 - 0.25); chairRail('z', at, -1, R.door.z1 + 0.25, PE - 0.15);
+  sconce('z', at, -1, (R.z0 + R.door.z0) / 2, 1.72); sconce('z', at, -1, (R.door.z1 + PE) / 2, 1.72);
+  for (const [z0, z1, y0, y1] of [[R.door.z0 - 0.1, R.door.z0, 0, R.door.h + 0.1], [R.door.z1, R.door.z1 + 0.1, 0, R.door.h + 0.1], [R.door.z0 - 0.1, R.door.z1 + 0.1, R.door.h, R.door.h + 0.1]])
+    deco(at - 0.022, at, y0, y1, z0, z1, M.walnut);                                                              // walnut architrave
+}
+// front wall, either side of the main door, with sconces
+// TV wall: sconces on the stone either side of the fluted columns
+sconce('z', 0.03, 1, TV.z0 + 0.12, 1.72); sconce('z', 0.03, 1, TV.z1 - 0.12, 1.72);
+
+/* --- skirting LED (aluminium profile with warm strip) --- */
+for (const [a, b] of [[4.3, 9.55], [13.52, 14.3], [17.7, R.z0 - 0.05]]) led(0.005, 0.02, 0.03, 0.05, a, b);
+for (const [a, b] of [[0.56, 3.1], [3.8, 8.3], [14.0, 15.4], [16.8, R.z0 - 0.05]]) led(W - 0.02, W - 0.005, 0.03, 0.05, a, b);
+led(0.04, 0.05, 0.03, 0.05, R.z0, PE - 0.07); led(R.x0 - 0.1, R.x0 - 0.09, 0.03, 0.05, R.z0, R.door.z0); led(R.x0 - 0.1, R.x0 - 0.09, 0.03, 0.05, R.door.z1, PE - 0.07);
+
+/* --- ceiling: recessed black linear profiles, shadow-gap coves, downlights, pendants --- */
+function linLine(x0, z0, x1, z1, mat = M.ledNeutral) {
+  const hw = 0.025, v = x0 === x1;
+  add(v ? mk(x0 - hw, x0 + hw, H - 0.03, H - 0.02, z0, z1, M.black) : mk(x0, x1, H - 0.03, H - 0.02, z0 - hw, z0 + hw, M.black), { ceiling: true, shadow: false });
+  if (v) led(x0 - 0.011, x0 + 0.011, H - 0.034, H - 0.03, z0 + 0.01, z1 - 0.01, mat, true); else led(x0 + 0.01, x1 - 0.01, H - 0.034, H - 0.03, z0 - 0.011, z0 + 0.011, mat, true);
+}
+const frame = (x0, x1, z0, z1) => { linLine(x0, z0, x1, z0); linLine(x0, z1, x1, z1); linLine(x0, z0 + 0.025, x0, z1 - 0.025); linLine(x1, z0 + 0.025, x1, z1 - 0.025); };
+frame(0.7, 3.3, 0.8, 3.0);
+linLine(0.85, 3.4, 0.85, 14.3); linLine(2.35, 3.4, 2.35, 8.45); linLine(2.35, 9.85, 2.35, 14.3);
+frame(1.05, 2.7, 14.6, 16.8);
+linLine(0.475, R.z0 + 0.25, 0.475, PE - 0.25);
+linLine(2.5, 19.6, 2.5, 23.4);
+led(0.005, 0.025, H - 0.035, H - 0.02, 0.6, R.z0 - 0.05, M.ledWarm, true);                                   // shadow gaps
+led(W - 0.025, W - 0.005, H - 0.035, H - 0.02, 0.5, 8.3, M.ledWarm, true); led(W - 0.025, W - 0.005, H - 0.035, H - 0.02, 14.0, R.z0 - 0.05, M.ledWarm, true);
+const downs = [[1.2, 1.3], [2.8, 1.3], [1.2, 2.5], [2.8, 2.5], [3.45, 4.9], [3.45, 6.05], [3.45, 7.2], [1.6, 4.6], [1.6, 8.0],
+  [0.5, 10.6], [0.5, 12.85], [2.2, 11.1], [2.2, 12.3], [2.2, 13.25], [3.4, 14.4], [0.45, 15.3], [0.45, 16.3], [3.4, 17.3],
+  [2.5, 19.0], [1.6, 20.2], [3.0, 20.2], [1.6, 21.6], [3.0, 21.6], [1.6, 22.8], [3.0, 22.8], [2.3, 23.6]];
+for (const [x, z] of downs) { add(mkCyl(0.045, H - 0.026, H - 0.02, x, z, M.black), { ceiling: true, shadow: false }); add(mkCyl(0.032, H - 0.03, H - 0.026, x, z, M.ledNeutral), { ceiling: true, shadow: false }); }
+for (const [dx, dz, up] of [[0, 0, 0], [0.3, 0.18, 0.15], [-0.26, 0.22, 0.28]])                          // entrance globes
+  model('modern_ceiling_lamp_01', 2 + dx, H + up, 1.9 + dz, { s: 0.6, top: true, glowGlobe: true });
+{ const ring = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.018, 12, 64), M.ledWarm); ring.rotation.x = Math.PI / 2; ring.position.set(1.6, 2.15, 6.3); add(ring, { ceiling: true, shadow: false });   // reception ring
+  for (const a of [0, 2.1, 4.2]) add(mkCyl(0.002, 2.15, H, 1.6 + Math.cos(a) * 0.35, 6.3 + Math.sin(a) * 0.35, M.black), { ceiling: true }); }
+
+/* ---------- lights ---------- */
+const hemi = new THREE.HemisphereLight(0xe5f0ff, 0x8a7560, 0.75); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
+sun.position.set(18, 16, 3); sun.target.position.set(W / 2, 0, L / 2 - 4);
+sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 2048 : 4096, TOUCH ? 2048 : 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
+Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 });
+scene.add(sun, sun.target);
+const points = [[2, 1.9], [1.7, 6.3], [1.3, 10.8], [2.2, 13.3], [1.8, 15.7], [2.5, 21.7], [0.5, 20.2]].map(([x, z]) => {
+  const p = new THREE.PointLight(0xffe2bd, 1, 7, 1.4); p.position.set(x, H - 0.75, z); scene.add(p); return p;
+});
+const rects = [];
+{ const r = new THREE.RectAreaLight(0xffe7c4, 1, 0.08, 1.55); r.position.set(1.875, 1.67, 15.7); r.rotation.x = -Math.PI / 2; scene.add(r); rects.push([r, 10]); }
+{ const r = new THREE.RectAreaLight(0xffd8a6, 1, 2.2, 0.06); r.position.set(3.17, 1.48, 23.88); r.rotation.x = -Math.PI / 2; scene.add(r); rects.push([r, 8]); }
+{ const r = new THREE.RectAreaLight(0xffcf96, 1, 0.12, 3.4); r.position.set(0.3, 0.085, 10.8); r.rotation.x = -Math.PI / 2; scene.add(r); rects.push([r, 4]); }
+
+let evening = false;
+function setMode(ev) {
+  evening = ev;
+  scene.background.copy(ev ? NIGHT_SKY : DAY_SKY);
+  sun.visible = !ev; hemi.intensity = ev ? 0.12 : 0.75; scene.environmentIntensity = ev ? 0.15 : 0.45;
+  points.forEach(p => p.intensity = ev ? 4.2 : 1.6);
+  rects.forEach(([r, i]) => r.intensity = ev ? i : i * 0.4);
+  ground.material.color.set(ev ? 0x1d2618 : 0x6f8f4e);
+  globeMats.forEach(m => { m.emissive.set(0xffd39a); m.emissiveIntensity = ev ? 2.2 : 0.3; });
+  washMats.forEach(m => m.opacity = ev ? 0.85 : 0.35);
+}
+setMode(false);
+flushInst();
+Promise.all(modelJobs).then(() => setMode(evening));
+
+/* ---------- decoration plan data (also drives the tour) ---------- */
+const PALETTE = [
+  ['#5e3d28', 'Walnut wood-alternative', 'Slats (28 mm, 50 mm pitch) only on the stair wall and the wood passage. Flat walnut panels on the pillars, the TV console, the entrance console and the doors. Refs: post 01, wood-03, wood-10, wood-15.'],
+  ['#dccbb0', 'Travertine-look large-format porcelain', 'Floor-to-ceiling on the entrance feature wall and the TV wall, with vertical light joints. Calms the wood down.'],
+  ['#2c4639', 'Deep green velvet', 'Reception lounge chairs, bar stools, cushions. Picks up the green stair risers and the green hatch front.'],
+  ['#c9b293', 'Light natural oak wood-alternative', 'Flush handleless storage built into the stairs, vertical grain.'],
+  ['#d3cabd', 'Greige matte lacquer', 'Entrance shoe cabinet, kitchen cabinets.'],
+  ['#cfb18c', 'SPC floor, light natural oak', '1220 x 183 mm, 5 mm + 1 mm underlay, 0.5 mm wear layer, laid along the hall. Hall, living, dining, passage. Refs: spc-37, spc-44, spc-48.'],
+  ['#f1eee9', 'White marble-look porcelain, gloss 60 x 120', 'Entrance inlay with brass edge, kitchen floor and backsplash, dining feature wall (marble alternative). Refs: post 14, wood-23, wood-28.'],
+  ['#1d1b19', 'Black marble with gold veins', 'Serving-hatch bar top on both sides. Ref: post 14.'],
+  ['#e4d5bb', 'Beige marble, stair treads', '3 cm slabs with a 25 mm eased nosing on every step and landing.'],
+  ['#1d3a2e', 'Dark green marble, stair risers', 'Polished 15 mm plates on every step front, set under the beige nosing.'],
+  ['#e8dccb', 'Warm beige paint, matte', 'All plain walls.'],
+  ['#f0e7da', 'Wall panels (بانوهات)', 'Slim 40 mm mouldings in a lighter beige: tall frames over low dado frames with a thin chair rail. Reception wall, front wall, dining wall, beside the big window. Refs: refs/panels 30, 52, 55, 69, 70.'],
+  ['#f7f5f1', 'Flat gypsum board ceiling, white matte', 'Whole floor at 2.7 m, closed over the stairs for now. Refs: ceiling-04, 11, 14, 17, 27, 41.'],
+  ['#1c1c1c', 'Matte black', 'Linear light channels, handrail, metal legs, window frames.'],
+  ['#b08d57', 'Brushed brass', 'Mirror frame, entrance inlay edge, pulls, picture light, stool rings.'],
+  ['#b7ab9d', 'Fabrics', 'Greige sofas, cream boucle chairs and cushions, terracotta and olive accents.'],
+];
+const ZONES = [
+  { id: 'entrance', name: 'Entrance & welcome', z: [0, 4.3], view: [2.0, 2.6, 2.0, 0.0], items: [
+    'Front door and side door share one design: walnut leaf, fluted walnut strip, brass reveals, long black pull with brass ends, smart lock, wide walnut frame.',
+    'Shoe storage: one L-shaped fluted oak unit wrapping the corner pillar, behind the door and right of the mirror, so the two parts never clash.',
+    'Mirror wall (travertine-look stone): a fluted walnut panel set slightly off-centre, and over it a large asymmetric frameless pebble mirror with a backlit glow, centred over a floating console with a fluted walnut front and walnut top.',
+    'Left of the mirror: open oak shelves, each lit from above, over a closed shoe drawer base.',
+    'Coffee corner (reference: corner shelf): cream fluted wall panel, faceted floating walnut shelf with a drawer and under-light, a slim black pendant, compact espresso machine, vase, books, candle.',
+    'The window side stays clear: sheer linen curtains only, a large monstera by the pillar.'] },
+  { id: 'reception', name: 'Reception by the big window', z: [4.3, 8.3], view: [2.3, 4.2, 1.6, 7.4], items: [
+    '2.3 m greige sofa on a recessed plinth against the left wall, facing the window.',
+    'Two deep green velvet lounge chairs facing the sofa, backs to the window, with a slim black side table between them. Nothing is pushed under the window.',
+    'Round travertine coffee table (84 cm) on a travertine drum.',
+    'Wall panels (بانوهات) along the whole wall behind the sofa: slim mouldings in a lighter beige, tall frames over low dado frames, the canvas inside the tall middle frame. Slim brass sconces with an up/down wash in the outer frames.',
+    'Large abstract canvas in a thin black frame, brass picture light.',
+    'Wool rug 2.8 x 2.7 m under all the seating; LED ring pendant; floor lamp in the corner.'] },
+  { id: 'storage', name: 'Storage in the stairs & divider', z: [8.3, 10.1], view: [0.9, 7.0, 2.4, 9.0], items: [
+    'Divider right after the pillar, flush with the storage end and the front edge of the top flight: a lit oak shelf column running to the ceiling, then oak slats (45 x 70 mm, 50 mm gaps) that stop under each step, over a low oak cabinet.',
+    'Storage doors under the top landing and the high part of the long flight (to z 10.1), flush and handleless in light natural oak; a plain flush panel continues behind the sofa.',
+    'Two storage doors behind the divider, marked by slim brass finger pulls and a fine reveal; the space in front of them stays clear.'] },
+  { id: 'living', name: 'Living & TV', z: [9.0, 12.7], view: [2.5, 9.2, 0.6, 11.6], items: [
+    '2.35 m greige sofa in the middle of the living area, facing the TV, its back to the stair (flush oak panel).',
+    'Embedded TV wall (3.6 m): floor-to-ceiling travertine-look stone, a backlit book-matched green marble slab behind the 65" TV, fluted walnut columns lit from the top on both sides, slim brass sconces at the ends.',
+    '3 m floating walnut console with a black marble top and under-glow, styled with ceramics, a book stack with a brass sphere, a bowl and a small plant.',
+    'Nesting tables: travertine and black marble. Patterned wool rug 2 x 3.2 m.',
+    'Tall plant at the foot of the stairs.'] },
+  { id: 'stairs', name: 'Stairs', z: [12.7, 13.8], view: [1.3, 14.2, 3.4, 11.0], items: [
+    'Beige marble treads (3 cm, eased nosing) and dark green marble risers, 20 steps of 13.5 cm. A hidden LED under every nosing washes the green riser.',
+    'Full-height walnut slats on the right wall along the staircase: the one big wood feature of the floor.',
+    'Frameless glass balustrade, 95 cm, matte black handrail; step lights in the slat wall.'] },
+  { id: 'dining', name: 'Dining', z: [13.8, 18.2], view: [3.4, 14.0, 1.4, 17.4], items: [
+    'Table for six: white marble top on two black slab legs; cream boucle chairs on black legs.',
+    'Left wall: book-matched marble-look panel (2.8 m) with vertical light joints and a grazing light; nothing in front of it.',
+    '1.6 m linear LED pendant inside a ceiling frame of linear LED.',
+    'The side door sits centred on the right wall, with a wall panel and a brass sconce on either side; it matches the front door.'] },
+  { id: 'hatch', name: 'Kitchen bar & displays', z: [17.9, 18.2], view: [2.5, 16.2, 2.5, 19.6], items: [
+    'The kitchen front is open below a 40 cm bulkhead, following the kitchen plan reference.',
+    '2 m closed bar: fluted oak front on the hall side, green marble top that overhangs into the kitchen for three velvet stools.',
+    'Two 50 cm display cabinets at the ends: black metal frames, glass on three sides, oak backs, glass shelves, vertical light strips, glassware and bowls.',
+    'Two glass globe pendants over the bar.'] },
+  { id: 'kitchen', name: 'Kitchen', z: [18.2, 24.2], view: [1.8, 20.3, 3.6, 24.0], items: [
+    'Kitchen is 3 x 6 m: it runs 2 m past the end of the passage, alongside the bathroom.',
+    'L-shaped kitchen: greige matte cabinets top and bottom, white quartz worktop, marble-look backsplash and floor.',
+    'Honey-oak tall units for the fridge and the ovens; sink on the back wall; hob and hood on the right wall.',
+    'Breakfast side of the bar with three stools; under-cabinet LED, downlights and a linear light.'] },
+  { id: 'passage', name: 'Passage', z: [18.2, 22.2], x: [0, 1], view: [0.48, 18.0, 0.48, 22.2], items: [
+    'Only the outer wall is walnut slats; the kitchen side is painted with wall panels and two brass sconces.',
+    'Plain gypsum ceiling with a linear light down the middle.',
+    'Kitchen door in walnut with brass reveals and a walnut architrave.',
+    'Closed walnut door to the bathroom at the end (bathroom to be designed later); skirting LED.'] },
+];
+const LIGHTING = [
+  'Recessed black linear profiles, 4000K, about 45 m in total: entrance frame, two lines down the hall, dining frame, passage, kitchen.',
+  'Shadow-gap cove along both long walls at the ceiling, 3000K, about 30 m.',
+  'Aluminium skirting with warm LED along the hall and the passage, 3000K, about 32 m.',
+  `${downs.length} recessed downlights, 7 W, 3000K, 24 degree beam.`,
+  'Pendants: three glass globes (entrance), 70 cm LED ring (reception), 1.6 m linear (dining).',
+  'Accent LED: entrance shelf, TV niche, TV plinth, side niches, divider, stair soffit, step lights, hatch bar, onyx panel, kitchen under-cabinet.',
+  'Suggested scenes: Welcome (entrance + skirting), Living/TV (niches + soffit, main lines dimmed), Dinner (dining pendant + frame + hatch), Night path (skirting + step lights only).',
+];
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.getElementById('planBody').innerHTML = `<h2>Decoration plan</h2><p>Ground floor, 4 m x 24.2 m, ceiling 2.7 m, kitchen 3 x 6 m, bathroom (1 x 2 m) behind the passage. Walnut wood-alternative, light oak SPC and a flat gypsum ceiling with linear light, following the photos in the post.</p>
+  <h3>Materials</h3>${PALETTE.map(([c, n, d]) => `<div class="sw"><i style="background:${c}"></i><div><b>${esc(n)}</b><br><small>${esc(d)}</small></div></div>`).join('')}
+  ${ZONES.map(z => `<h3>${esc(z.name)}</h3><ul>${z.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul><button data-zone="${z.id}">Go there</button>`).join('')}
+  <h3>Lighting</h3><ul>${LIGHTING.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
+  document.getElementById('stops').innerHTML = ZONES.map(z => `<button data-zone="${z.id}">${esc(z.name)}</button>`).join('');
+}
+
+/* ---------- first-person controls ---------- */
+const player = { x: 2.0, z: 0.9, y: 0, yaw: Math.PI, pitch: -0.05, eye: 1.62, r: 0.25, body: 1.8 };
+const STEP = 0.4;
+const keys = {};
+let eyeY = player.eye;
+const startEl = document.getElementById('start'), planEl = document.getElementById('plan');
+function lockPointer() { startEl.style.display = 'none'; planEl.classList.remove('open'); if (TOUCH) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => {}); } catch {} }
+function goZone(id) {
+  const z = ZONES.find(q => q.id === id); if (!z) return;
+  const [px, pz, tx, tz] = z.view; player.x = px; player.z = pz; player.y = 0;
+  player.yaw = Math.atan2(-(tx - px), -(tz - pz)); player.pitch = -0.08; eyeY = player.eye;
+  if (topView) toggleTop();
+  lockPointer();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-zone]'); if (b) goZone(b.dataset.zone); });
+document.getElementById('openPlan').addEventListener('click', () => planEl.classList.add('open'));
+document.getElementById('closePlan').addEventListener('click', () => planEl.classList.remove('open'));
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyT') toggleTop();
+  if (e.code === 'KeyM') mapEl.hidden = !mapEl.hidden;
+  if (e.code === 'KeyF') toggleFurniture();
+  if (e.code === 'KeyL') { setMode(!evening); if (photo) startPhoto(); }
+  if (e.code === 'KeyR' && !topView) togglePhoto();
+  if (e.code === 'KeyP') { planEl.classList.toggle('open'); if (planEl.classList.contains('open')) document.exitPointerLock?.(); }
+});
+addEventListener('keyup', e => keys[e.code] = false);
+canvas.addEventListener('click', () => { if (!TOUCH && !topView && document.pointerLockElement !== canvas) lockPointer(); });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !topView && !photo && !planEl.classList.contains('open')) startEl.style.display = 'flex'; });
+let dragging = false;
+canvas.addEventListener('mousedown', () => { if (!TOUCH) dragging = true; });
+addEventListener('mouseup', () => dragging = false);
+addEventListener('mousemove', e => {
+  if (topView) return;
+  if (document.pointerLockElement === canvas || dragging) {
+    player.yaw -= e.movementX * 0.0022;
+    player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - e.movementY * 0.0022));
+  }
+});
+function inPoly([x, z], poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+const ring = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)])];
+function floorAt(x, z) {
+  const r = player.r, b0 = player.y + 0.05, b1 = player.y + player.body;
+  for (const c of colliders) {
+    if (c.furn && !showFurn) continue;
+    const [x0, x1, z0, z1, y0, y1] = c;
+    if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r && y1 > b0 && y0 < b1) return null;
+  }
+  let f = 0;
+  for (const [cx, cz] of ring) {
+    const p = [x + cx * r, z + cz * r];
+    for (const st of steps) {
+      if (!inPoly(p, st.poly)) continue;
+      if (st.top <= player.y + STEP) f = Math.max(f, st.top);
+      else if (st.bottom < b1) return null;
+    }
+  }
+  if (f + player.body + 0.05 > H) return null;      // ceiling closed over the stairs for now
+  return Math.abs(f - player.y) > STEP ? null : f;
+}
+function move(dt) {
+  let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  let s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let speed = keys.ShiftLeft || keys.ShiftRight ? 3.0 : 1.5;
+  if (joy.on) { const m = Math.hypot(joy.x, joy.y); if (m > 0.15) { f = -joy.y; s = joy.x; speed = m > 0.92 ? 2.6 : 1.5 * Math.min(1, m / 0.8); } }
+  if (!f && !s) return;
+  const sp = speed * dt;
+  const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
+  let dx = (-sin * f + cos * s), dz = (-cos * f - sin * s);
+  const n = Math.hypot(dx, dz); dx = dx / n * sp; dz = dz / n * sp;
+  let y = floorAt(player.x + dx, player.z);
+  if (y !== null) { player.x += dx; player.y = y; }
+  y = floorAt(player.x, player.z + dz);
+  if (y !== null) { player.z += dz; player.y = y; }
+}
+
+/* ---------- furniture toggle: empty rooms with all cladding, built-ins, storage and the divider kept ---------- */
+function toggleFurniture() {
+  showFurn = !showFurn;
+  furnObjs.forEach(o => o.visible = showFurn);
+  if (photo) startPhoto();
+}
+
+/* ---------- top view ---------- */
+let topView = false;
+const orbit = new OrbitControls(camera, canvas);
+orbit.enabled = false; orbit.target.set(W / 2, 0, L / 2);
+function toggleTop() {
+  topView = !topView;
+  ceilingParts.forEach(p => p.visible = !topView);
+  orbit.enabled = topView;
+  if (topView) { document.exitPointerLock?.(); startEl.style.display = 'none'; camera.position.set(W / 2 + 10, 24, L / 2 + 6); orbit.update(); }
+}
+
+/* ---------- minimap ---------- */
+const mapEl = document.getElementById('map'), mg = mapEl.getContext('2d');
+const PAD = 14, SC = Math.min((mapEl.width - 2 * PAD) / (W + 2 * T), (mapEl.height - 2 * PAD) / (L + 2 * T));
+const mx = x => PAD + (x + T) * SC, mz = z => PAD + (z + T) * SC;
+function drawMap() {
+  mg.clearRect(0, 0, mapEl.width, mapEl.height);
+  mg.fillStyle = '#3a3228'; mg.fillRect(mx(0), mz(0), W * SC, L * SC);
+  for (const st of steps) {
+    const t = st.top / H; mg.fillStyle = `rgb(${90 + 80 * t},${62 + 55 * t},${40 + 40 * t})`;
+    mg.beginPath(); st.poly.forEach(([x, z], i) => i ? mg.lineTo(mx(x), mz(z)) : mg.moveTo(mx(x), mz(z))); mg.closePath(); mg.fill();
+  }
+  mg.fillStyle = '#e6dccb';
+  for (const c of colliders) { const [x0, x1, z0, z1, y0] = c; if (y0 < 1.7 && !(c.furn && !showFurn)) mg.fillRect(mx(x0), mz(z0), Math.max(1, (x1 - x0) * SC), Math.max(1, (z1 - z0) * SC)); }
+  mg.fillStyle = '#6fb6e8'; for (const w of PLAN.rightWindows) mg.fillRect(mx(W), mz(w.z0), T * SC, (w.z1 - w.z0) * SC);
+  mg.save(); mg.translate(mx(player.x), mz(player.z)); mg.rotate(-player.yaw);
+  mg.fillStyle = '#ffb35a'; mg.beginPath(); mg.moveTo(0, -7); mg.lineTo(4.5, 5); mg.lineTo(-4.5, 5); mg.closePath(); mg.fill(); mg.restore();
+}
+
+/* ---------- post-processing + loop ---------- */
+let photo = false, pt = null, ptEnv = null, roomEnv = scene.environment;
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, 1, 1);
+gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: 16 });
+gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+gtao.blendIntensity = 0.9;
+composer.addPass(gtao); if (TOUCH) gtao.enabled = false;          // ambient occlusion is too heavy for most phones
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.45, 1.0);
+composer.addPass(bloom); composer.addPass(new OutputPass());
+const posEl = document.getElementById('pos'), zoneEl = document.getElementById('zone');
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
+  if (photo && pt) pt.updateCamera();
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+/* ---------- photo mode: the current view, ray-traced (three-gpu-pathtracer) ---------- */
+const photoEl = document.getElementById('photo');
+async function startPhoto() {
+  photoEl.hidden = false; photoEl.textContent = 'Photo mode: preparing the ray tracer…';
+  try {
+    if (!pt) {
+      const { WebGLPathTracer, GradientEquirectTexture } = await import('three-gpu-pathtracer');
+      pt = new WebGLPathTracer(renderer);
+      pt.tiles.set(2, 2); pt.minSamples = 1; pt.fadeDuration = 0; pt.bounces = 6; pt.filterGlossyFactor = 0.5;
+      ptEnv = new GradientEquirectTexture(); ptEnv.update();
+    }
+    ptEnv.topColor.set(evening ? 0x0d1220 : 0xbcd6ee); ptEnv.bottomColor.set(evening ? 0x050608 : 0x6b6a58); ptEnv.update();
+    scene.environment = ptEnv; scene.environmentIntensity = evening ? 0.1 : 1;
+    // this ray tracer renders clearcoat as black: fold it into a lower roughness while photo mode runs
+    scene.traverse(o => { const m = o.material; if (o.isMesh && m?.clearcoat > 0 && m.userData.cc === undefined) { m.userData.cc = [m.clearcoat, m.roughness]; m.roughness = Math.min(m.roughness, m.clearcoatRoughness + 0.06); m.clearcoat = 0; } });
+    renderer.toneMappingExposure = evening ? 1.4 : 1.5;
+    scene.traverse(o => { if (o.userData.noPT) o.visible = false; });
+    await new Promise(r => setTimeout(r, 30));
+    pt.setScene(scene, camera);
+  } catch (e) { console.error(e); photoEl.textContent = 'Photo mode could not start in this browser.'; photo = false; scene.environment = roomEnv; setMode(evening); }
+}
+function togglePhoto() {
+  photo = !photo;
+  if (photo) { document.exitPointerLock?.(); startEl.style.display = 'none'; startPhoto(); }
+  else {
+    photoEl.hidden = true; scene.environment = roomEnv; scene.traverse(o => { if (o.userData.noPT) o.visible = true; }); setMode(evening); renderer.toneMappingExposure = 1;
+    scene.traverse(o => { const m = o.material; if (o.isMesh && m?.userData.cc) { [m.clearcoat, m.roughness] = m.userData.cc; delete m.userData.cc; } });
+  }
+}
+
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  if (photo) {
+    if (pt && pt.scene === scene) { pt.renderSample(); photoEl.textContent = `Photo mode · ${Math.floor(pt.samples)} samples (sharper the longer you wait) · R to go back`; }
+    return;
+  }
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (topView) orbit.update();
+  else {
+    move(dt);
+    eyeY += (player.y + player.eye - eyeY) * Math.min(1, dt * 12);
+    camera.position.set(player.x, eyeY, player.z);
+    camera.rotation.set(player.pitch, player.yaw, 0);
+  }
+  if (!mapEl.hidden) drawMap();
+  const zn = ZONES.find(q => player.z >= q.z[0] && player.z < q.z[1] && (!q.x || (player.x >= q.x[0] && player.x < q.x[1])) && !(q.id === 'kitchen' && player.x < R.x0));
+  zoneEl.textContent = (zn ? zn.name : '') + (evening ? ' · evening' : '');
+  posEl.textContent = `${player.x.toFixed(1)} m across, ${player.z.toFixed(1)} m from the front wall` + (player.y > 0.05 ? `, ${player.y.toFixed(2)} m up` : '');
+  composer.render();
+});
+/* ---------- touch controls (phones and tablets) and the on-screen button bar ---------- */
+const joy = { on: false, x: 0, y: 0, id: null };
+{
+  const pad = document.getElementById('joy'), knob = pad.firstElementChild;
+  const setK = () => knob.style.transform = `translate(${joy.x * 37}px, ${joy.y * 37}px)`;
+  const upd = e => { const r = pad.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } joy.x = x; joy.y = y; setK(); };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); joy.on = true; joy.id = e.pointerId; try { pad.setPointerCapture(e.pointerId); } catch {} upd(e); });
+  pad.addEventListener('pointermove', e => { if (joy.on && e.pointerId === joy.id) upd(e); });
+  const end = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.x = joy.y = 0; joy.id = null; setK(); };
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+  // look: drag with one finger anywhere on the view
+  const looks = new Map();
+  canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || topView) return; looks.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch {} });
+  canvas.addEventListener('pointermove', e => {
+    const p = looks.get(e.pointerId); if (!p || topView) return;
+    player.yaw -= (e.clientX - p[0]) * 0.0055; player.pitch = Math.max(-1.3, Math.min(1.3, player.pitch - (e.clientY - p[1]) * 0.0045));
+    looks.set(e.pointerId, [e.clientX, e.clientY]);
+  });
+  const lend = e => looks.delete(e.pointerId); canvas.addEventListener('pointerup', lend); canvas.addEventListener('pointercancel', lend);
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.getElementById('tip').innerHTML = TOUCH
+    ? 'On a phone: use the round pad at the bottom left to walk (push it all the way to run) and drag anywhere else to look. The buttons at the top switch evening light, furniture, top view and the map.'
+    : 'Walk with WASD or the arrow keys, look with the mouse (click the view to capture it, Esc to release). The buttons at the top do the same as the keys.';
+}
+{
+  const B = id => document.getElementById(id), press = (id, v) => B(id).setAttribute('aria-pressed', String(v));
+  B('bMenu').onclick = () => { document.exitPointerLock?.(); planEl.classList.remove('open'); if (topView) toggleTop(); startEl.style.display = 'flex'; };
+  B('bPlan').onclick = () => { document.exitPointerLock?.(); planEl.classList.toggle('open'); };
+  B('bEve').onclick = () => { setMode(!evening); if (photo) startPhoto(); };
+  B('bFurn').onclick = () => toggleFurniture();
+  B('bTop').onclick = () => { if (photo) togglePhoto(); toggleTop(); };
+  B('bMap').onclick = () => { mapEl.hidden = !mapEl.hidden; };
+  B('bPhoto').onclick = () => { if (!topView) togglePhoto(); };
+  for (const b of document.querySelectorAll('#bar button')) b.addEventListener('pointerdown', e => e.stopPropagation());
+  setInterval(() => { press('bEve', evening); press('bFurn', showFurn); press('bTop', topView); press('bMap', !mapEl.hidden); press('bPhoto', photo); }, 250);
+}
+window.__villa = { toggleFurniture, player, setMode, goZone, colliders, renderer, togglePhoto, scene, camera };
+</script>
+</body>
+</html>
