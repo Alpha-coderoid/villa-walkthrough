@@ -37,6 +37,16 @@ button:hover{background:#353b44}button:focus-visible{outline:2px solid #e8b77a;o
 #bar button[aria-pressed=true]{background:#e8b77a;color:#1b1f24;border-color:#e8b77a}
 #joy{position:fixed;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.28);display:none;touch-action:none;z-index:3}
 #joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(232,183,122,.75);box-shadow:0 2px 10px #0006}
+#lookHint.on{display:block}
+#gallery{position:fixed;inset:0;background:rgba(8,10,12,.72);display:none;align-items:flex-start;justify-content:center;padding:60px 14px 14px;z-index:6;overflow:auto}
+#gallery.open{display:flex}
+#gallery .gcard{background:#1b1f24;border-radius:12px;padding:18px 20px;width:min(1100px,100%);position:relative}
+#gallery h2{margin:0 0 4px;font-size:22px}#gallery p{margin:0 0 12px;color:#c9c2b8;font-size:14px}
+#gClose{position:absolute;right:14px;top:14px}
+.gbtns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#gStatus{font-size:13px;color:#e8b77a;min-height:18px;margin-bottom:10px}
+#gGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:12px}
+#gGrid a{display:block;color:#ddd;text-decoration:none;font-size:12px}#gGrid img{width:100%;border-radius:6px;display:block;margin-bottom:4px}
 #lookHint{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));font-size:12px;color:#fff9;display:none;pointer-events:none;text-align:right}
 body.touch #joy,body.touch #lookHint{display:block}
 body.touch #hud{left:auto;right:calc(12px + env(safe-area-inset-right));bottom:auto;top:calc(12px + env(safe-area-inset-top));padding:6px 10px;max-width:46vw}
@@ -60,7 +70,7 @@ body.touch .desk{display:none}
   <b>L</b> day / evening · <b>F</b> furniture on/off · <b>R</b> photo mode · <b>P</b> decoration plan · <b>T</b> top view · <b>M</b> map · <b>Esc</b> menu<br></span>
   <span id="pos"></span>
 </div>
-<div id="start"><div class="card">
+<div id="start" style="display:none"><div class="card">
   <h1>Villa ground floor</h1>
   <p>Decorated with walnut slat wood-alternative, light oak SPC floors and a flat gypsum ceiling with linear lights. Pick a stop to start walking there.</p>
   <p class="tip" id="tip"></p>
@@ -68,11 +78,20 @@ body.touch .desk{display:none}
   <button id="openPlan">Read the decoration plan</button>
 </div></div>
 <div id="photo" hidden></div>
+<div id="gallery"><div class="gcard">
+  <button id="gClose">Close</button>
+  <h2>Photo set</h2>
+  <p>Takes 17 photos covering every area from fixed angles, with the furniture and day/evening setting you have now. No buttons or labels appear in them. Ray-traced sets take a while (times depend on the computer); press Esc to stop and keep the photos done so far.</p>
+  <div class="gbtns"><button data-q="0">Fast (a few seconds)</button><button data-q="1" class="desk">Ray-traced (about 1 min a photo)</button><button data-q="2" class="desk">Ray-traced, high quality (about 4 min a photo)</button><button id="gStop" hidden>Stop</button></div>
+  <div id="gStatus"></div>
+  <div id="gGrid"></div>
+  <button id="gZip" hidden>Download all (.zip)</button>
+</div></div>
 <div id="loading">Loading materials…</div>
 <div id="bar">
   <button id="bMenu">Tour</button><button id="bPlan">Plan</button><button id="bEve" aria-pressed="false">Evening</button>
   <button id="bFurn" aria-pressed="true">Furniture</button><button id="bTop" aria-pressed="false">Top view</button><button id="bMap" aria-pressed="true">Map</button>
-  <button id="bPhoto" class="desk" aria-pressed="false">Photo</button>
+  <button id="bPhoto" class="desk" aria-pressed="false">Photo</button><button id="bShots">Photo set</button>
 </div>
 <div id="joy"><i></i></div>
 <div id="lookHint">Drag anywhere to look around</div>
@@ -111,7 +130,7 @@ const PLAN = {
   PE: 22.2,       // end of the passage: bathroom door
   bath: { x0: -2.5, z0: 22.3, z1: 24.15,   // bathroom 3.45 x 1.85 m right behind the passage door, sticking out to the left;
           // the 0.9 x 0.9 m laundry closet (x 0-0.95, z 24.15-25.05) is set into the wall facing the door (1.85 + 0.9 = 2.75 m along the kitchen)
-          front: [{ s0: -0.62, s1: -0.22, y0: 0.85, y1: 2.05 }],                                      // in-wall shelf niche opposite the WC
+          front: [],
           back:  [{ s0: -2.3, s1: -1.95, y0: 0.9, y1: 1.9 }, { s0: -0.52, s1: -0.08, y0: 1.85, y1: 2.4 }],   // shower niche, small window above the WC
           side:  [{ s0: 22.55, s1: 23.45, y0: 1.0, y1: 1.38 }] },                                     // long niche in the shower end wall
   H: 2.7,          // ceiling height (confirmed)
@@ -953,10 +972,7 @@ FURN = false;
   for (let z = BZ1; z < L - 0.01; z += 0.6) deco(0.0015, BX1 - 0.0015, 0.0005, 0.008, z + 0.0015, Math.min(z + 0.6, L) - 0.0015, M.bathFloor);
 
   // walls outside the shower: calacatta. Front wall (door side) with the tall niche opposite the WC
-  const fN = { ...BATH.front[0], shelves: [1.25, 1.65] };
-  slabs('x', BZ0, 1, SH, fN.s0, M.calacatta); slabs('x', BZ0, 1, fN.s1, 0, M.calacatta);
-  slabs('x', BZ0, 1, fN.s0, fN.s1, M.calacatta, 0, fN.y0); slabs('x', BZ0, 1, fN.s0, fN.s1, M.calacatta, fN.y1, H - 0.02);
-  niche('x', BZ0, 1, fN, M.calacatta, 0.13, BZ0 - T);
+  slabs('x', BZ0, 1, SH, 0, M.calacatta);
   slabs('x', BZ0, 1, 0, 0.12, M.calacatta); slabs('x', BZ0, 1, 0.88, BX1, M.calacatta); slabs('x', BZ0, 1, 0.12, 0.88, M.calacatta, 2.13, H - 0.02);   // passage-end wall, door reveal
   slabs('z', BX1, -1, BZ0, L, M.calacatta, 0, H - 0.02, 1.0);                                // kitchen-side wall (and inside the closet)
   // shower: dark green marble on the end wall, the front and back walls and the side of the false wall
@@ -1084,10 +1100,6 @@ FURN = true;
   // towels on the rail, bath mat by the shower opening
   deco(-1.27, -0.93, 0.75, 1.3, B.z0 + 0.055, B.z0 + 0.09, M.towel); deco(-1.25, -0.95, 0.4, 0.75, B.z0 + 0.06, B.z0 + 0.085, M.towel);
   floorPlane(-1.4, -0.95, 22.45, 22.95, M.towel, 0.012);
-  // front niche: rolled towels at the bottom, bottles in the middle, a small plant on top
-  for (const x of [-0.56, -0.47, -0.38, -0.29]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 24), M.towel); t.rotation.x = Math.PI / 2; t.position.set(x, 0.9, B.z0 - 0.065); add(t); }
-  for (const [x, c] of [[-0.54, M.blackGlass], [-0.45, M.cream], [-0.36, M.blackGlass]]) add(mkCyl(0.026, 1.26, 1.26 + 0.17, x, B.z0 - 0.06, c, 24));
-  model('potted_plant_04', -0.42, 1.66, B.z0 - 0.065, { s: 0.3 });
   // niche above the WC: vase, candle, small plant
   model('ceramic_vase_04', -0.45, 1.212, FZ + 0.07, { s: 0.3 }); add(mkCyl(0.035, 1.212, 1.29, -0.3, FZ + 0.07, M.glass, 24)); add(mkCyl(0.03, 1.212, 1.25, -0.3, FZ + 0.07, M.cream, 24));
   model('potted_plant_04', -0.15, 1.212, FZ + 0.07, { s: 0.28 });
@@ -1310,7 +1322,7 @@ const ZONES = [
     'Layout (as in your photo): along the back wall the wall-hung WC first, then the floating vanity, then the walk-in shower across the full width at the far end.',
     'Laundry closet: fluted walnut doors closing it off (a 60 cm opening leaf and a narrow fixed one); inside a front-loading washer, a quartz worktop over it, three lit walnut shelves above and baskets beside it.',
     'Walls: large-format calacatta-look porcelain slabs (120 x 240 cm) floor to ceiling with 3 mm joints; the shower in dark green marble-look slabs that echo the stair risers.',
-    'In-wall shelves: five lit niches with brass sills: a tall one with two glass shelves opposite the WC, a long one above the WC, a long one and a tall one in the shower, and the closet shelves.',
+    'In-wall shelves: lit niches with brass sills: a long one above the WC, a long one and a tall one in the shower, plus the closet shelves.',
     'Small frosted window high above the WC (44 x 55 cm) with an extractor fan in the glass, set in a deep porcelain-lined reveal.',
     'WC: wall-hung rimless bowl on a 20 cm false wall that hides the cistern and runs behind the vanity, brushed brass flush plate, bidet sprayer (shattaf).',
     'Vanity: floating 66 cm fluted walnut unit, quartz top, ceramic vessel basin, wall-mounted brass spout; wavy-edged backlit mirror above.',
@@ -1331,7 +1343,7 @@ const ZONES = [
     'Small window 44 x 55 cm, white uPVC with frosted glass and a 15 cm extractor fan set in the glass.',
     'Laundry closet: front-loading washer (60 x 60 x 85 cm) with water and drain points, 2 fluted walnut doors (46 x 220 cm), quartz worktop 95 x 86 cm, 3 walnut shelves with LED, 2 woven baskets.',
     'Ceiling: moisture-resistant gypsum board (about 7.5 m²), aluminium LED cove profiles (about 12 m, IP65 strip, 2700 K), 4 IP65 downlights, extractor fan.',
-    'Niches: 4 recessed niches with brass sills and IP65 LED: shower end wall 90 x 38 cm, shower back wall 35 x 100 cm, above the WC 50 x 35 cm, opposite the WC 40 x 120 cm with 2 glass shelves.'] },
+    'Niches: 3 recessed niches with brass sills and IP65 LED: shower end wall 90 x 38 cm, shower back wall 35 x 100 cm, above the WC 50 x 35 cm.'] },
 ];
 const LIGHTING = [
   'Recessed black linear profiles, 4000K, about 45 m in total: entrance frame, two lines down the hall, dining frame, passage, kitchen.',
@@ -1356,8 +1368,9 @@ const player = { x: 2.0, z: 0.9, y: 0, yaw: Math.PI, pitch: -0.05, eye: 1.62, r:
 const STEP = 0.4;
 const keys = {};
 let eyeY = player.eye;
+const lookHint = document.getElementById('lookHint'); if (!TOUCH) { lookHint.textContent = 'Click the view to look around · WASD to walk · Tour for the rooms'; lookHint.classList.add('on'); }
 const startEl = document.getElementById('start'), planEl = document.getElementById('plan');
-function lockPointer() { startEl.style.display = 'none'; planEl.classList.remove('open'); if (TOUCH) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => {}); } catch {} }
+function lockPointer() { startEl.style.display = 'none'; lookHint.classList.remove('on'); planEl.classList.remove('open'); if (TOUCH) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => {}); } catch {} }
 function goZone(id) {
   const z = ZONES.find(q => q.id === id); if (!z) return;
   const [px, pz, tx, tz] = z.view; player.x = px; player.z = pz; player.y = 0;
@@ -1374,12 +1387,13 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') mapEl.hidden = !mapEl.hidden;
   if (e.code === 'KeyF') toggleFurniture();
   if (e.code === 'KeyL') { setMode(!evening); if (photo) startPhoto(); }
+  if (shoot && (e.code === 'Escape' || e.code === 'KeyR')) { shoot.cancel = true; if (shoot.q) { shoot.i = SHOTS.length; finishShots(); } return; }
   if (e.code === 'KeyR' && !topView) togglePhoto();
   if (e.code === 'KeyP') { planEl.classList.toggle('open'); if (planEl.classList.contains('open')) document.exitPointerLock?.(); }
 });
 addEventListener('keyup', e => keys[e.code] = false);
 canvas.addEventListener('click', () => { if (!TOUCH && !topView && document.pointerLockElement !== canvas) lockPointer(); });
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !topView && !photo && !planEl.classList.contains('open')) startEl.style.display = 'flex'; });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !topView && !photo && !shoot && !gal.classList.contains('open') && !planEl.classList.contains('open')) startEl.style.display = 'flex'; });
 let dragging = false;
 canvas.addEventListener('mousedown', () => { if (!TOUCH) dragging = true; });
 addEventListener('mouseup', () => dragging = false);
@@ -1399,24 +1413,10 @@ function inPoly([x, z], poly) {
   return c;
 }
 const ring = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)])];
-function floorAt(x, z) {
-  const r = player.r, b0 = player.y + 0.05, b1 = player.y + player.body;
-  for (const c of colliders) {
-    if (c.furn && !showFurn) continue;
-    const [x0, x1, z0, z1, y0, y1] = c;
-    if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r && y1 > b0 && y0 < b1) return null;
-  }
+function floorAt(x, z) {        // no collisions: you walk through walls and furniture; the stair treads still lift you
   let f = 0;
-  for (const [cx, cz] of ring) {
-    const p = [x + cx * r, z + cz * r];
-    for (const st of steps) {
-      if (!inPoly(p, st.poly)) continue;
-      if (st.top <= player.y + STEP) f = Math.max(f, st.top);
-      else if (st.bottom < b1) return null;
-    }
-  }
-  if (f + player.body + 0.05 > H) return null;      // ceiling closed over the stairs for now
-  return Math.abs(f - player.y) > STEP ? null : f;
+  for (const st of steps) if (inPoly([x, z], st.poly) && st.top <= player.y + STEP && st.top + player.body + 0.05 <= H) f = Math.max(f, st.top);
+  return f;
 }
 function move(dt) {
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
@@ -1428,10 +1428,7 @@ function move(dt) {
   const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
   let dx = (-sin * f + cos * s), dz = (-cos * f - sin * s);
   const n = Math.hypot(dx, dz); dx = dx / n * sp; dz = dz / n * sp;
-  let y = floorAt(player.x + dx, player.z);
-  if (y !== null) { player.x += dx; player.y = y; }
-  y = floorAt(player.x, player.z + dz);
-  if (y !== null) { player.z += dz; player.y = y; }
+  player.x += dx; player.z += dz; player.y = floorAt(player.x, player.z);
 }
 
 /* ---------- furniture toggle: empty rooms with all cladding, built-ins, storage and the divider kept ---------- */
@@ -1510,6 +1507,98 @@ async function startPhoto() {
     pt.setScene(scene, camera);
   } catch (e) { console.error(e); photoEl.textContent = 'Photo mode could not start in this browser.'; photo = false; scene.environment = roomEnv; setMode(evening); }
 }
+/* ---------- photo set: fixed camera angles that cover every area ---------- */
+const SHOTS = [
+  ['01-entrance-door', 'Entrance: front door, mirror wall and coffee corner', [2.0, 1.45, 3.7], [2.0, 1.25, 0]],
+  ['02-hall-from-door', 'The whole hall from the front door', [2.0, 1.5, 0.45], [2.1, 1.2, 10]],
+  ['03-reception', 'Reception by the big window', [3.3, 1.45, 3.9], [1.0, 1.1, 7.2]],
+  ['04-reception-window', 'Reception toward the window', [0.7, 1.45, 7.7], [3.6, 1.1, 5.0]],
+  ['05-divider-storage', 'Bookshelf divider and storage under the stairs', [0.9, 1.45, 7.0], [2.6, 1.1, 9.4]],
+  ['06-living-tv', 'Living area and TV wall', [2.9, 1.45, 8.9], [0.3, 1.15, 11.6]],
+  ['07-living-sofa', 'Living area from the TV toward the sofa and stairs', [0.5, 1.45, 12.9], [3.0, 1.1, 9.8]],
+  ['08-stairs', 'Stairs and the walnut slat wall', [1.3, 1.45, 14.2], [3.4, 1.4, 11.0]],
+  ['09-dining', 'Dining and the side door', [3.4, 1.45, 14.0], [1.0, 1.0, 17.4]],
+  ['10-dining-wall', 'Dining toward the marble wall', [1.0, 1.45, 13.6], [2.6, 1.0, 17.6]],
+  ['11-kitchen-bar', 'Kitchen bar and display cabinets', [2.5, 1.45, 15.4], [2.5, 1.1, 19.6]],
+  ['12-kitchen', 'Kitchen toward the back', [1.35, 1.5, 18.55], [2.7, 1.0, 24.9]],
+  ['13-kitchen-back', 'Kitchen toward the bar', [3.0, 1.45, 24.6], [2.0, 1.1, 18.6]],
+  ['14-passage', 'Wood passage to the bathroom', [0.48, 1.45, 18.0], [0.48, 1.2, 22.2]],
+  ['15-bathroom', 'Bathroom from the door', [0.5, 1.45, 22.5], [-2.2, 1.2, 23.6]],
+  ['16-bathroom-back', 'Bathroom toward the WC and laundry closet', [-1.3, 1.5, 22.5], [0.5, 1.1, 24.3]],
+  ['17-cutaway', 'Whole floor from above (no ceiling)', [W / 2 + 9, 15, L / 2 + 7], [W / 2 - 0.5, 0, L / 2 + 1], { top: true }],
+];
+let shoot = null, shots = [];
+const gal = document.getElementById('gallery'), gGrid = document.getElementById('gGrid'), gStatus = document.getElementById('gStatus'), gZip = document.getElementById('gZip'), gStop = document.getElementById('gStop');
+function poseShot(s) {
+  const [, , p, t, o = {}] = s;
+  ceilingParts.forEach(c => c.visible = !o.top);
+  camera.position.set(...p); camera.fov = o.top ? 50 : 64; camera.updateProjectionMatrix(); camera.lookAt(...t);
+}
+function endPose() { ceilingParts.forEach(c => c.visible = !topView); camera.fov = 68; camera.updateProjectionMatrix(); }
+function addShot(s, url) {
+  shots.push({ name: s[0] + '.jpg', url });
+  const a = document.createElement('a'); a.href = url; a.download = s[0] + '.jpg'; a.innerHTML = `<img src="${url}" alt=""><span></span>`; a.querySelector('span').textContent = s[1]; gGrid.appendChild(a);
+  gZip.hidden = false;
+}
+async function runShots(q) {
+  if (shoot) return;
+  if (topView) toggleTop(); if (photo) togglePhoto();
+  document.exitPointerLock?.(); gGrid.innerHTML = ''; shots = []; gZip.hidden = true; gStop.hidden = false;
+  const tag = (evening ? 'evening' : 'day') + (showFurn ? '' : '-empty');
+  if (q === 0) {
+    shoot = { q, cancel: false };
+    for (let i = 0; i < SHOTS.length && !shoot.cancel; i++) {
+      gStatus.textContent = `Photo ${i + 1} of ${SHOTS.length}: ${SHOTS[i][1]}`;
+      await new Promise(r => requestAnimationFrame(r));
+      poseShot(SHOTS[i]); composer.render(); composer.render();
+      addShot([SHOTS[i][0] + '-' + tag, SHOTS[i][1]], renderer.domElement.toDataURL('image/jpeg', 0.92)); endPose();
+    }
+    finishShots();
+  } else {
+    shoot = { q, i: 0, target: q === 1 ? 28 : 110, tag, cancel: false, posed: false };
+    gal.classList.remove('open'); photo = true; photoEl.hidden = false; await startPhoto();
+  }
+}
+// called from the render loop while ray-traced shots run
+function shootStep() {
+  const s = SHOTS[shoot.i];
+  if (!shoot.posed) { const reset = !!(s[4]?.top) !== !!shoot.top; poseShot(s); shoot.top = !!s[4]?.top; if (reset) pt.setScene(scene, camera); else pt.updateCamera(); shoot.posed = true; }
+  pt.renderSample();
+  photoEl.textContent = `Photo set · ${shoot.i + 1} of ${SHOTS.length}: ${s[1]} · ${Math.min(100, Math.floor(pt.samples / shoot.target * 100))}% · Esc to stop`;
+  if (pt.samples >= shoot.target) {
+    addShot([s[0] + '-' + shoot.tag + '-rt', s[1]], renderer.domElement.toDataURL('image/jpeg', 0.93));
+    shoot.i++; shoot.posed = false;
+    if (shoot.i >= SHOTS.length || shoot.cancel) finishShots();
+  }
+}
+function finishShots() {
+  const n = shots.length, q = shoot.q; shoot = null; endPose(); gStop.hidden = true;
+  if (q && photo) togglePhoto();
+  gStatus.textContent = n ? `${n} photos ready. Click one to save it, or download them all.` : 'Stopped.';
+  gal.classList.add('open');
+}
+// zip (stored, no compression) of all photos
+function zipShots() {
+  const crcT = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = b => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const parts = [], cen = []; let off = 0;
+  for (const s of shots) {
+    const bin = atob(s.url.split(',')[1]), data = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i);
+    const name = new TextEncoder().encode(s.name), c = crc(data), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, c, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+    parts.push(h, name, data);
+    const d = new DataView(new ArrayBuffer(46));
+    d.setUint32(0, 0x02014b50, true); d.setUint16(4, 20, true); d.setUint16(6, 20, true); d.setUint32(16, c, true); d.setUint32(20, data.length, true); d.setUint32(24, data.length, true); d.setUint16(28, name.length, true); d.setUint32(42, off, true);
+    cen.push(d, name); off += 30 + name.length + data.length;
+  }
+  const cs = cen.reduce((a, b) => a + b.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, shots.length, true); e.setUint16(10, shots.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([...parts, ...cen, e], { type: 'application/zip' })); a.download = 'villa-photos.zip'; a.click();
+}
+document.getElementById('gClose').onclick = () => { if (shoot) shoot.cancel = true; gal.classList.remove('open'); };
+gStop.onclick = () => { if (shoot) shoot.cancel = true; };
+gZip.onclick = zipShots;
+for (const b of document.querySelectorAll('.gbtns button[data-q]')) b.onclick = () => runShots(+b.dataset.q);
 function togglePhoto() {
   photo = !photo;
   if (photo) { document.exitPointerLock?.(); startEl.style.display = 'none'; startPhoto(); }
@@ -1522,6 +1611,7 @@ function togglePhoto() {
 let last = performance.now();
 renderer.setAnimationLoop(now => {
   if (photo) {
+    if (shoot && pt && pt.scene === scene) { shootStep(); return; }
     if (pt && pt.scene === scene) { pt.renderSample(); photoEl.textContent = `Photo mode · ${Math.floor(pt.samples)} samples (sharper the longer you wait) · R to go back`; }
     return;
   }
@@ -1554,7 +1644,7 @@ const joy = { on: false, x: 0, y: 0, id: null };
   canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || topView) return; looks.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch {} });
   canvas.addEventListener('pointermove', e => {
     const p = looks.get(e.pointerId); if (!p || topView) return;
-    player.yaw -= (e.clientX - p[0]) * 0.0055; player.pitch = Math.max(-1.3, Math.min(1.3, player.pitch - (e.clientY - p[1]) * 0.0045));
+    player.yaw += (e.clientX - p[0]) * 0.005; player.pitch = Math.max(-1.3, Math.min(1.3, player.pitch + (e.clientY - p[1]) * 0.004));
     looks.set(e.pointerId, [e.clientX, e.clientY]);
   });
   const lend = e => looks.delete(e.pointerId); canvas.addEventListener('pointerup', lend); canvas.addEventListener('pointercancel', lend);
@@ -1572,6 +1662,7 @@ const joy = { on: false, x: 0, y: 0, id: null };
   B('bTop').onclick = () => { if (photo) togglePhoto(); toggleTop(); };
   B('bMap').onclick = () => { mapEl.hidden = !mapEl.hidden; };
   B('bPhoto').onclick = () => { if (!topView) togglePhoto(); };
+  B('bShots').onclick = () => { document.exitPointerLock?.(); startEl.style.display = 'none'; gal.classList.add('open'); };
   for (const b of document.querySelectorAll('#bar button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   setInterval(() => { press('bEve', evening); press('bFurn', showFurn); press('bTop', topView); press('bMap', !mapEl.hidden); press('bPhoto', photo); }, 250);
 }
