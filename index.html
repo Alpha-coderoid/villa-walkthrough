@@ -335,6 +335,10 @@ const M = {
   terracotta: fabric(0xb4603a),
   olive:   fabric(0x7b7a4c),
   cream:   std({ color: 0xf1ebe1, roughness: 0.55 }),
+  kcab:    phys({ color: 0xebe3d3, roughness: 0.42, clearcoat: 0.15, clearcoatRoughness: 0.4 }),   // cream handleless kitchen cabinets
+  kgreen:  phys({ map: marble2('#24503b', '#30654b', '#b5cfbf', { veinA: 0.55, dir: 0.7, cloudA: 0.08, main: 6, size: 1024 }), roughness: 0.18, clearcoat: 0.6, clearcoatRoughness: 0.08 }),   // verde marble: kitchen worktops, backsplash, bar top
+  kline:   std({ color: 0xb9ae9b, roughness: 0.8 }),                                                // shadow gaps between cream doors
+  leather: phys({ color: 0x7a4a2c, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35 }),  // cognac leather bar stools
   cab:     phys({ color: 0xd3cabd, roughness: 0.45, clearcoat: 0.2, clearcoatRoughness: 0.4 }),
   calacatta: phys({ map: marble2('#e8dbc6', '#ddcdb4', '#a8845a', { veinA: 0.55, dir: 0.95, cloudA: 0.04, main: 5 }), roughness: 0.14, clearcoat: 0.6, clearcoatRoughness: 0.08 }),   // bathroom wall porcelain slabs: beige marble look (crema) with soft gold veins
   calacatta2: phys({ map: marble2('#e6d8c2', '#dac9af', '#9e7c52', { veinA: 0.5, dir: 2.2, cloudA: 0.05, main: 4 }), roughness: 0.14, clearcoat: 0.6, clearcoatRoughness: 0.08 }),
@@ -479,7 +483,7 @@ function floorPlane(x0, x1, z0, z1, mat, y = 0.001, rep = null) {
 }
 floorPlane(0, W, 0, R.z0, M.spc, 0.001);                // hall: SPC oak along the length
 floorPlane(0, R.x0, R.z0, PE, M.spc, 0.001); floorPlane(BATH.x0, R.x0, PE, BATH.z1, M.grout, 0.0005); floorPlane(0, R.x0, BATH.z1, L, M.grout, 0.0005);   // bathroom: grout bed under the tiles             // wood passage
-floorPlane(R.x0, W, R.z0, L, M.marble, 0.001);             // kitchen: marble-look porcelain
+floorPlane(R.x0, W, R.z0, L, M.grout, 0.0005);             // kitchen: grout bed under beige tiles
 floorPlane(1.4, 2.6, 0.02, 1.2, M.marble, 0.003);          // entrance inlay
 for (let x = R.x0 + 0.6; x < W; x += 0.6) deco(x - 0.0015, x + 0.0015, 0.001, 0.0016, R.z0, L, M.walnutDark);
 for (let z = R.z0 + 1.2; z < L; z += 1.2) deco(R.x0, W, 0.001, 0.0016, z - 0.0015, z + 0.0015, M.walnutDark);
@@ -880,32 +884,43 @@ deco(1.85, 1.9, 1.68, 1.72, 14.9, 16.5, M.black); led(1.855, 1.895, 1.675, 1.68,
 for (const z of [15.0, 16.4]) add(mkCyl(0.003, 1.72, H, 1.875, z, M.black), { ceiling: true });
 fancyDoor('z', W, -1, PLAN.sideDoor.z0, PLAN.sideDoor.z1, PLAN.sideDoor.h);                         // side door: same design as the front door
 
-/* --- kitchen front (ref): 2 m closed bar with a green marble top between two 50 cm glass display cabinets --- */
-const BAR = { x0: 1.5, x1: 3.5, z0: R.z0 - 0.05, z1: R.z0 + 0.8, top: 0.95 };
-box(BAR.x0, BAR.x1, 0.06, BAR.top - 0.03, BAR.z0, BAR.z1, M.oak); deco(BAR.x0 + 0.03, BAR.x1 - 0.03, 0, 0.06, BAR.z0 + 0.04, BAR.z1 - 0.04, M.black);
-slats('x', BAR.z0, -1, BAR.x0, BAR.x1, 0.06, BAR.top - 0.03, { mat: M.oak });                                     // fluted oak bar front, hall side
-deco(BAR.x0 - 0.02, BAR.x1 + 0.02, BAR.top - 0.03, BAR.top + 0.01, BAR.z0 - 0.05, BAR.z1 + 0.3, M.stairGreen); // green marble top, overhang for stools
-led(BAR.x0, BAR.x1, BAR.top - 0.045, BAR.top - 0.032, BAR.z0 - 0.04, BAR.z0 - 0.02);                           // light washing the fluted front
-for (const [x0, x1, wallSide] of [[R.x0 + 0.05, BAR.x0, -1], [BAR.x1, W, 1]]) {                                 // display cabinets
-  const z0 = R.z0 - 0.05, z1 = R.z0 + 0.55, y1 = R.open, f = 0.025;
-  for (const x of [x0, x1 - f]) for (const z of [z0, z1 - f]) deco(x, x + f, 0, y1, z, z + f, M.black);         // black metal frame
-  deco(x0, x1, 0, 0.06, z0, z1, M.black); deco(x0, x1, y1 - 0.04, y1, z0, z1, M.black);
-  const wx = wallSide < 0 ? x0 : x1 - 0.02; deco(wx, wx + 0.02, 0.06, y1 - 0.04, z0 + f, z1 - f, M.oak);        // oak back against the wall
+/* --- kitchen front (owner's reference): two slim black-framed glass display towers, a long fluted-oak bar with a dark green marble top
+   overhanging toward the dining side, four brown leather bar stools on the dining side --- */
+const BAR = { x0: R.x0 + 0.45, x1: W - 0.4, z0: R.z0 - 0.05, z1: R.z0 + 0.55, top: 0.95, over: 0.3 };
+box(BAR.x0, BAR.x1, 0.06, BAR.top - 0.04, BAR.z0, BAR.z1, M.oak); deco(BAR.x0 + 0.03, BAR.x1 - 0.03, 0, 0.06, BAR.z0 + 0.04, BAR.z1 - 0.04, M.black);
+slats('x', BAR.z0, -1, BAR.x0, BAR.x1, 0.06, BAR.top - 0.04, { mat: M.oak });                                       // fluted oak front, dining side
+deco(BAR.x0 - 0.01, BAR.x1 + 0.01, BAR.top - 0.04, BAR.top + 0.01, BAR.z0 - BAR.over, BAR.z1, M.kgreen);       // 5 cm green marble top, overhang for stools
+led(BAR.x0 + 0.02, BAR.x1 - 0.02, BAR.top - 0.052, BAR.top - 0.04, BAR.z0 - 0.06, BAR.z0 - 0.03);                   // light washing the fluted front
+for (const [x0, x1, wallSide] of [[R.x0 + 0.05, BAR.x0, -1], [BAR.x1, W, 1]]) {                                     // display towers
+  const z0 = R.z0 - 0.05, z1 = R.z0 + 0.45, y1 = R.open, f = 0.03;
+  for (const x of [x0, x1 - f]) for (const z of [z0, z1 - f]) add(rmk(x, x + f, 0, y1, z, z + f, M.black, 0.012));    // rounded black posts
+  deco(x0, x1, 0, 0.07, z0, z1, M.black); deco(x0, x1, y1 - 0.05, y1, z0, z1, M.black);
+  const wx = wallSide < 0 ? x0 : x1 - 0.02; deco(wx, wx + 0.02, 0.07, y1 - 0.05, z0 + f, z1 - f, M.oak);            // oak back
+  deco(x0 + f, x1 - f, 0.07, 0.09, z0 + f, z1 - f, M.oak); deco(x0 + f, x1 - f, y1 - 0.07, y1 - 0.05, z0 + f, z1 - f, M.oak);
   for (const [a0, a1, b0, b1] of [[x0 + f, x1 - f, z0, z0 + 0.008], [x0 + f, x1 - f, z1 - 0.008, z1], [wallSide < 0 ? x1 - 0.008 : x0, wallSide < 0 ? x1 : x0 + 0.008, z0 + f, z1 - f]])
-    add(mk(a0, a1, 0.06, y1 - 0.04, b0, b1, M.glass), { shadow: false });                                        // glass on three sides
-  for (const y of [0.45, 0.85, 1.25, 1.65, 2.0]) add(mk(x0 + f, x1 - f, y, y + 0.01, z0 + f, z1 - f, M.glass), { shadow: false });
-  for (const z of [z0 + f + 0.004, z1 - f - 0.01]) led(wallSide < 0 ? x0 + 0.02 : x1 - 0.028, wallSide < 0 ? x0 + 0.028 : x1 - 0.02, 0.08, y1 - 0.06, z, z + 0.006);
-  const cx = (x0 + x1) / 2;                                                                                       // glassware and bowls
-  for (const y of [0.46, 0.86, 1.26]) for (const dz of [-0.12, 0, 0.12]) { add(mkCyl(0.012, y, y + 0.1, cx - 0.08, R.z0 + 0.25 + dz, M.glass, 24)); add(mkCyl(0.035, y + 0.1, y + 0.18, cx - 0.08, R.z0 + 0.25 + dz, M.glass, 24, 0.04)); }
-  for (const y of [0.46, 0.86, 1.66, 2.01]) add(mkCyl(0.07, y, y + 0.05, cx + 0.08, R.z0 + 0.25, M.cream, 40, 0.09));
-  add(mkCyl(0.05, 1.66, 1.88, cx - 0.06, R.z0 + 0.25, M.glass, 32, 0.03));                                     // carafe
+    add(mk(a0, a1, 0.07, y1 - 0.05, b0, b1, M.glass), { shadow: false });                                           // glass on three sides
+  const ys = [0.42, 0.74, 1.06, 1.38, 1.7, 2.0];
+  for (const y of ys) add(mk(x0 + f, x1 - f, y, y + 0.01, z0 + f, z1 - f, M.glass), { shadow: false });
+  for (const z of [z0 + f + 0.004, z1 - f - 0.01]) led(wallSide < 0 ? x0 + 0.022 : x1 - 0.03, wallSide < 0 ? x0 + 0.03 : x1 - 0.022, 0.1, y1 - 0.08, z, z + 0.006);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  ys.forEach((y, i) => {                                                                                             // stemware, decanters, stacked bowls
+    if (i % 3 === 0) for (const dz of [-0.1, 0, 0.1]) { add(mkCyl(0.012, y + 0.01, y + 0.11, cx, cz + dz, M.glass, 24)); add(mkCyl(0.032, y + 0.11, y + 0.2, cx, cz + dz, M.glass, 24, 0.04)); }
+    else if (i % 3 === 1) { add(mkCyl(0.05, y + 0.01, y + 0.17, cx - 0.04, cz - 0.06, M.glass, 32, 0.03)); add(mkCyl(0.012, y + 0.17, y + 0.24, cx - 0.04, cz - 0.06, M.glass, 16)); add(mkCyl(0.03, y + 0.01, y + 0.1, cx + 0.05, cz + 0.08, M.glass, 24)); }
+    else for (let k = 0; k < 3; k++) add(mkCyl(0.1 - k * 0.005, y + 0.01 + k * 0.03, y + 0.04 + k * 0.03, cx, cz, M.cream, 40, 0.11 - k * 0.005));
+  });
   block(x0, x1, z0, z1);
 }
-block(BAR.x0, BAR.x1, BAR.z0, BAR.z1 + 0.3, 0, BAR.top + 0.01);
-const stool = (x, z) => { add(mkCyl(0.18, 0.62, 0.68, x, z, M.velvet)); add(mkCyl(0.025, 0.02, 0.62, x, z, M.black)); add(mkCyl(0.17, 0, 0.02, x, z, M.black)); add(mkCyl(0.16, 0.3, 0.31, x, z, M.brass, 28, 0.16)); block(x - 0.18, x + 0.18, z - 0.18, z + 0.18, 0, 0.68); };
-FURN = true; for (const x of [1.95, 2.5, 3.05]) stool(x, R.z0 + 1.35);                                         // stools on the kitchen side
+block(BAR.x0, BAR.x1, BAR.z0 - BAR.over, BAR.z1, 0, BAR.top + 0.01);
+// leather bar stools: brown leather seat and low back, slim black frame with a footrest
+const stool = (x, z) => furn(x, z, 0, ({ b }) => {
+  for (const [dx, dz] of [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]]) b(dx - 0.011, dx + 0.011, 0, 0.66, dz - 0.011, dz + 0.011, M.black, 0.005);
+  for (const [a, c] of [[-0.16, 0.16]]) { b(-0.17, 0.17, 0.27, 0.29, a - 0.01, a + 0.01, M.black, 0.004); b(-0.17, 0.17, 0.27, 0.29, c - 0.01, c + 0.01, M.black, 0.004); }
+  b(-0.17, -0.15, 0.27, 0.29, -0.16, 0.16, M.black, 0.004); b(0.15, 0.17, 0.27, 0.29, -0.16, 0.16, M.black, 0.004);
+  b(-0.21, 0.21, 0.66, 0.74, -0.2, 0.2, M.leather, 0.035);                                                         // seat
+  b(-0.2, 0.2, 0.76, 1.02, -0.22, -0.16, M.leather, 0.03); b(-0.012, 0.012, 0.72, 0.78, -0.2, -0.18, M.black, 0.004);   // back toward the dining room
+});
+FURN = true; for (const x of [1.8, 2.3, 2.8, 3.3]) stool(x, BAR.z0 - BAR.over - 0.02);
 FURN = false;
-for (const x of [2.0, 3.0]) model('modern_ceiling_lamp_01', x, H + 0.12, R.z0 + 0.55, { s: 0.62, top: true, glowGlobe: true });   // two globes over the bar
 
 /* --- ZONE 6: passage beside the kitchen (x 0 to 0.95, z 18.2 to 22.2, bathroom door at the end) --- */
 slats('z', 0, 1, R.z0, PE, 0, H);
@@ -915,32 +930,115 @@ for (const y of [0.5, 1.0, 1.5]) deco(R.x0 + 0.08, R.x0 + 0.8, y, y + 0.008, R.d
 block(R.x0, R.x0 + 0.86, R.door.z1 - 0.07, R.door.z1);
 fancyDoor('x', PE, -1, 0.12, 0.88, 2.05, { v0: 0.03, v1: 0.07, strip: 0.2, frame: 0.06, wallT: 0.1, lock: false, open: true });   // bathroom door, open into the entry
 
-/* --- ZONE 7: kitchen (x 1 to 4, z 18.2 to 25.05) --- */
-const KB = 0.9;
-// tall pantry on the passage-side wall: greige doors either side of a lit oak-and-glass display
-box(1.05, 1.65, 0, 2.3, 21.3, 22.1, M.cab); box(1.05, 1.65, 0, 2.3, 22.9, 23.7, M.cab);
-for (const z of [21.7, 23.3]) deco(1.65, 1.654, 0.05, 2.25, z - 0.002, z + 0.002, M.black);
-for (const z of [21.62, 21.78, 23.22, 23.38]) deco(1.65, 1.67, 0.9, 1.5, z - 0.005, z + 0.005, M.brass);
-{ const z0 = 22.1, z1 = 22.9; deco(1.05, 1.65, 0, 2.3, z0, z0 + 0.02, M.black); deco(1.05, 1.65, 0, 2.3, z1 - 0.02, z1, M.black);
-  deco(1.05, 1.07, 0, 2.3, z0, z1, M.oak); deco(1.05, 1.65, 0, 0.06, z0, z1, M.black); deco(1.05, 1.65, 2.26, 2.3, z0, z1, M.black);
-  add(mk(1.64, 1.65, 0.06, 2.26, z0 + 0.02, z1 - 0.02, M.glass), { shadow: false });
-  for (const y of [0.45, 0.85, 1.25, 1.65, 2.0]) { deco(1.07, 1.62, y, y + 0.015, z0 + 0.02, z1 - 0.02, M.oak); led(1.08, 1.6, y - 0.006, y, z0 + 0.03, z1 - 0.03); }
-  for (const y of [0.465, 0.865, 1.265]) for (const dz of [-0.2, 0, 0.2]) add(mkCyl(0.05, y, y + 0.16, 1.32, 22.5 + dz, M.glass, 24)); }
-block(1.05, 1.67, 21.3, 23.7);
-box(1.05, 1.75, 0, 2.3, 24.4, L, M.oak); for (const y of [0.9, 1.6]) deco(1.08, 1.72, y, y + 0.004, 24.395, 24.4, M.black);   // tall fridge unit
-box(1.75, 2.35, 0, 2.3, 24.4, L, M.oak); deco(1.85, 2.25, 1.0, 1.6, 24.395, 24.4, M.blackGlass); deco(1.85, 2.25, 1.65, 1.95, 24.395, 24.4, M.blackGlass);   // oven tower
-box(2.35, W, 0.1, KB - 0.04, 24.45, L, M.cab); deco(2.35, W, 0, 0.1, 24.5, L, M.black); deco(2.35, W, KB - 0.04, KB, 24.43, L, M.quartz);
-box(3.4, W, 0.1, KB - 0.04, 19.1, 24.45, M.cab); deco(3.45, W, 0, 0.1, 19.1, 24.45, M.black); deco(3.38, W, KB - 0.04, KB, 19.1, 24.45, M.quartz);
-for (let x = 2.95; x < W; x += 0.6) deco(x, x + 0.004, 0.12, KB - 0.06, 24.445, 24.45, M.black);
-for (let z = 19.7; z < 24.45; z += 0.6) deco(3.395, 3.4, 0.12, KB - 0.06, z, z + 0.004, M.black);
-deco(2.35, W, KB, 1.5, L - 0.02, L, M.marbleWall); deco(W - 0.02, W, KB, 1.5, 19.1, 24.45, M.marbleWall);                   // backsplash
-box(2.35, W, 1.5, 2.45, 24.7, L, M.cab, false); led(2.38, W - 0.03, 1.49, 1.5, 24.71, 24.75);                              // upper cabinets, honey oak
-box(3.65, W, 1.5, 2.45, 19.1, 21.35, M.cab, false); box(3.65, W, 1.5, 2.45, 22.1, 24.45, M.cab, false);
-for (let x = 2.95; x < W - 0.1; x += 0.6) deco(x, x + 0.004, 1.52, 2.43, 24.695, 24.7, M.black);
-for (const z of [19.95, 22.07, 23.3]) deco(3.645, 3.65, 1.52, 2.43, z, z + 0.004, M.black);
-deco(2.75, 3.35, KB, KB + 0.004, 24.53, 24.93, M.blackGlass); add(mkCyl(0.015, KB, 1.2, 3.05, 24.95, M.steel)); deco(3.04, 3.06, 1.18, 1.2, 24.8, 24.95, M.steel);
-deco(3.45, 3.95, KB, KB + 0.006, 21.45, 22, M.blackGlass); deco(3.5, W, 1.65, 2.45, 21.4, 22.05, M.steel);                   // hob + hood
-FURN = true; model('wooden_bowl_01', 2.5, BAR.top + 0.01, R.z0 + 0.45, { s: 0.8 }); model('potted_plant_04', 3.7, KB, 24.8, { s: 0.5 }); model('ceramic_vase_03', 3.8, KB, 19.3, { s: 0.5 });
+/* --- ZONE 7: kitchen (x 1 to 4, z 18.2 to 25.05), laid out like the owner's reference seen from the bar:
+   left (the outer wall): open oak shelves and the gas range with a chimney hood; back wall: upright freezer, French-door fridge,
+   oven + microwave tower; right (the passage wall): sink run with a dishwasher. Cream handleless cabinets, dark green marble
+   worktops and backsplash, black track lights, large beige floor tiles. --- */
+{
+  const KB = 0.9, x0 = R.x0 + t2 / 2, BZ = 24.4, D = 0.6, UP0 = 1.5, UP1 = 2.45, line = M.kline;
+  // floor: 60 x 120 beige tiles over a grout bed
+  for (let x = x0; x < W - 0.01; x += 0.6) for (let z = R.z0; z < L - 0.01; z += 1.2) deco(x + 0.0015, Math.min(x + 0.6, W) - 0.0015, 0.0005, 0.008, z + 0.0015, Math.min(z + 1.2, L) - 0.0015, M.bathFloor);
+  // base run helper along a wall: cream doors with shadow gaps, black plinth, green marble top
+  const baseX = (xa, xb, z0, z1, doors = 0.6) => {          // run along the back wall (front face z0)
+    box(xa, xb, 0.1, KB - 0.04, z0, z1, M.kcab); deco(xa, xb, 0, 0.1, z0 + 0.05, z1, M.black); deco(xa, xb, KB - 0.04, KB, z0 - 0.02, z1, M.kgreen);
+    for (let x = xa + doors; x < xb - 0.05; x += doors) deco(x - 0.002, x + 0.002, 0.12, KB - 0.06, z0 - 0.003, z0, line);
+  };
+  const baseZ = (wx, dir, z0, z1, doors = 0.6) => {         // run along a side wall (dir = into the room)
+    const f = wx + dir * D, [a, b] = [wx, f].sort((m, k) => m - k);
+    box(a, b, 0.1, KB - 0.04, z0, z1, M.kcab); deco(Math.min(wx, f - dir * 0.05), Math.max(wx, f - dir * 0.05), 0, 0.1, z0, z1, M.black);
+    deco(Math.min(wx, f + dir * 0.02), Math.max(wx, f + dir * 0.02), KB - 0.04, KB, z0, z1, M.kgreen);
+    for (let z = z0 + doors; z < z1 - 0.05; z += doors) deco(Math.min(f, f + dir * 0.003), Math.max(f, f + dir * 0.003), 0.12, KB - 0.06, z - 0.002, z + 0.002, line);
+  };
+  const upperZ = (wx, dir, z0, z1) => { const f = wx + dir * 0.35; box(Math.min(wx, f), Math.max(wx, f), UP0, UP1, z0, z1, M.kcab, false);
+    for (let z = z0 + 0.5; z < z1 - 0.1; z += 0.5) deco(Math.min(f, f + dir * 0.003), Math.max(f, f + dir * 0.003), UP0 + 0.02, UP1 - 0.02, z - 0.002, z + 0.002, line);
+    led(Math.min(wx, f) + 0.03, Math.max(wx, f) - 0.03, UP0 - 0.012, UP0, z0 + 0.03, z1 - 0.03); };
+  const shelvesZ = (wx, dir, z0, z1) => {                   // open oak shelving niche between upper cabinets
+    const f = wx + dir * 0.35, a = Math.min(wx, f), b = Math.max(wx, f);
+    deco(a, b, UP0, UP1, z0, z0 + 0.02, M.oak); deco(a, b, UP0, UP1, z1 - 0.02, z1, M.oak); deco(a, b, UP1 - 0.02, UP1, z0, z1, M.oak);
+    deco(Math.min(wx, wx + dir * 0.02), Math.max(wx, wx + dir * 0.02), UP0, UP1, z0, z1, M.oak);
+    for (const y of [UP0, 1.8, 2.12]) { deco(a, b, y, y + 0.025, z0, z1, M.oak); led(a + 0.03, b - 0.03, y - 0.008, y, z0 + 0.03, z1 - 0.03); }
+  };
+  const W2 = W - 0.01;
+
+  // LEFT AS SEEN FROM THE BAR = the outer wall (x = W): base run to the back corner, open shelves, gas range under a chimney hood
+  baseZ(W2, -1, 19.1, 21.1); baseZ(W2, -1, 21.95, L);
+  deco(W - 0.02, W, KB, UP0, 19.1, L, M.kgreen);                                                    // green marble backsplash
+  upperZ(W2, -1, 19.1, 20.0); shelvesZ(W2, -1, 20.0, 21.0); upperZ(W2, -1, 22.05, 23.4); shelvesZ(W2, -1, 23.4, 24.35);
+  // 80 cm stainless range cooker: five-burner gas hob with black cast-iron grates, oven below, knobs
+  { const z0 = 21.12, z1 = 21.93, x1 = W2, xf = W2 - 0.62;
+    box(xf, x1, 0, KB, z0, z1, M.steel); deco(xf - 0.005, xf, 0.12, 0.7, z0 + 0.06, z1 - 0.06, M.blackGlass);
+    { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, z1 - z0 - 0.16, 12), M.steel); h.rotation.x = Math.PI / 2; h.position.set(xf - 0.03, 0.74, (z0 + z1) / 2); add(h); }
+    for (let i = 0; i < 6; i++) { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.025, 20), M.black); k.rotation.z = Math.PI / 2; k.position.set(xf - 0.012, 0.82, z0 + 0.1 + i * 0.12); add(k); }
+    deco(xf + 0.02, x1 - 0.02, KB, KB + 0.006, z0 + 0.02, z1 - 0.02, M.blackGlass);
+    for (const [bx, bz, r] of [[W2 - 0.18, z0 + 0.2, 0.05], [W2 - 0.18, z1 - 0.2, 0.05], [W2 - 0.45, z0 + 0.2, 0.04], [W2 - 0.45, z1 - 0.2, 0.04], [W2 - 0.31, (z0 + z1) / 2, 0.06]]) {
+      add(mkCyl(r, KB + 0.006, KB + 0.02, bx, bz, M.black, 24)); deco(bx - r - 0.03, bx + r + 0.03, KB + 0.02, KB + 0.032, bz - 0.006, bz + 0.006, M.black); deco(bx - 0.006, bx + 0.006, KB + 0.02, KB + 0.032, bz - r - 0.03, bz + r + 0.03, M.black); }
+    // stainless chimney hood
+    deco(W2 - 0.5, W2, 1.62, 1.72, z0 - 0.04, z1 + 0.04, M.steel); add(mk(W2 - 0.48, W2 - 0.02, 1.62, 1.625, z0, z1, M.ledNeutral), { shadow: false });
+    { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.33, 0.22, 4, 1), M.steel); g.rotation.y = Math.PI / 4; g.scale.set(0.95, 1, 1.3); g.position.set(W2 - 0.25, 1.83, (z0 + z1) / 2); add(g); }
+    deco(W2 - 0.38, W2 - 0.1, 1.94, H, (z0 + z1) / 2 - 0.15, (z0 + z1) / 2 + 0.15, M.steel);
+    block(xf, W, z0, z1, 0, KB); }
+
+  // BACK WALL: upright freezer, French-door fridge with a water dispenser, oven + microwave tower; cream cabinets over them
+  const fz = BZ;                                                                                       // front face of the appliances
+  deco(3.4, W2, KB, UP0, L - 0.02, L, M.kgreen); upperZ(W2, -1, 24.35, L);
+  { const a0 = 2.78, a1 = 3.38;                                                                        // upright deep freezer, stainless, single door
+    box(a0, a1, 0, 1.85, fz + 0.02, L, M.steel); deco(a0 + 0.004, a1 - 0.004, 0.06, 1.83, fz, fz + 0.02, M.steel);
+    deco(a0 + 0.045, a0 + 0.065, 0.75, 1.45, fz - 0.05, fz - 0.03, M.steel); deco(a0 + 0.045, a0 + 0.065, 0.75, 0.77, fz - 0.05, fz, M.steel); deco(a0 + 0.045, a0 + 0.065, 1.43, 1.45, fz - 0.05, fz, M.steel);
+    deco(a0, a1, 0, 0.06, fz + 0.03, fz + 0.06, M.black); }
+  { const a0 = 1.84, a1 = 2.76, m = (a0 + a1) / 2;                                                    // French-door fridge, freezer drawer below
+    box(a0, a1, 0, 1.85, fz + 0.02, L, M.steel);
+    deco(a0 + 0.004, m - 0.003, 0.72, 1.83, fz, fz + 0.02, M.steel); deco(m + 0.003, a1 - 0.004, 0.72, 1.83, fz, fz + 0.02, M.steel); deco(a0 + 0.004, a1 - 0.004, 0.06, 0.69, fz, fz + 0.02, M.steel);
+    for (const x of [m - 0.035, m + 0.025]) { deco(x, x + 0.01, 0.95, 1.6, fz - 0.05, fz - 0.03, M.steel); deco(x, x + 0.01, 0.95, 0.97, fz - 0.05, fz, M.steel); deco(x, x + 0.01, 1.58, 1.6, fz - 0.05, fz, M.steel); }
+    deco(a0 + 0.15, a1 - 0.15, 0.6, 0.62, fz - 0.05, fz - 0.03, M.steel);
+    deco(a0 + 0.08, a0 + 0.3, 1.05, 1.42, fz - 0.003, fz, M.blackGlass); deco(a0 + 0.14, a0 + 0.24, 1.08, 1.12, fz - 0.006, fz - 0.003, M.ledNeutral);   // water and ice dispenser
+    deco(a0, a1, 0, 0.06, fz + 0.03, fz + 0.06, M.black); }
+  { const a0 = 1.2, a1 = 1.82;                                                                         // tall oven + microwave tower
+    box(a0, a1, 0, UP1, fz, L, M.kcab); deco(a0, a1, 0, 0.1, fz - 0.002, fz + 0.03, M.black);
+    deco(a0 + 0.03, a1 - 0.03, 0.75, 1.3, fz - 0.012, fz, M.steel); deco(a0 + 0.06, a1 - 0.06, 0.8, 1.18, fz - 0.016, fz - 0.012, M.blackGlass); deco(a0 + 0.08, a1 - 0.08, 1.22, 1.24, fz - 0.045, fz - 0.016, M.steel);
+    deco(a0 + 0.03, a1 - 0.03, 1.34, 1.72, fz - 0.012, fz, M.steel); deco(a0 + 0.05, a1 - 0.17, 1.38, 1.68, fz - 0.016, fz - 0.012, M.blackGlass); deco(a1 - 0.14, a1 - 0.06, 1.48, 1.62, fz - 0.016, fz - 0.012, M.blackGlass);
+    for (const y of [0.38, 0.72]) deco(a0 + 0.02, a1 - 0.02, y - 0.002, y + 0.002, fz - 0.003, fz, line);
+    deco(a0 + 0.02, a1 - 0.02, 1.76, 1.764, fz - 0.003, fz, line); }
+  deco(1.05, 1.2, 0, UP1, fz, L, M.kcab);                                                              // filler panel to the passage wall
+  box(1.82, 3.38, 1.9, UP1, fz + 0.05, L, M.kcab, false); for (const x of [2.3, 2.78, 3.08]) deco(x - 0.002, x + 0.002, 1.92, UP1 - 0.02, fz + 0.047, fz + 0.05, line);
+  block(1.05, 3.4, fz, L);
+
+  // RIGHT AS SEEN FROM THE BAR = the passage wall (x = 1): sink run with a dishwasher, green backsplash, uppers with an open shelf
+  const PX = R.x0 + t2 / 2 + 0.005, sz0 = 20.35, sz1 = BZ - 0.02;
+  baseZ(PX, 1, sz0, sz1);
+  deco(PX, PX + 0.02, KB, UP0, sz0, sz1, M.kgreen);
+  upperZ(PX, 1, sz0, 21.75); upperZ(PX, 1, 23.05, sz1);
+  { const c = 22.4;                                                                                   // double-bowl stainless sink, black gooseneck tap
+    deco(PX + 0.1, PX + 0.5, KB - 0.002, KB + 0.002, c - 0.4, c + 0.4, M.steel); deco(PX + 0.13, PX + 0.47, KB - 0.18, KB - 0.001, c - 0.37, c - 0.02, M.black); deco(PX + 0.13, PX + 0.47, KB - 0.18, KB - 0.001, c + 0.02, c + 0.37, M.black);
+    add(mkCyl(0.016, KB, KB + 0.34, PX + 0.06, c, M.black, 24));
+    { const arc = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.013, 12, 32, Math.PI), M.black); arc.rotation.y = Math.PI / 2; arc.position.set(PX + 0.15, KB + 0.34, c); add(arc); }
+    add(mkCyl(0.016, KB + 0.24, KB + 0.34, PX + 0.24, c, M.black, 24)); deco(PX + 0.05, PX + 0.07, KB + 0.18, KB + 0.2, c + 0.03, c + 0.1, M.black);
+    // integrated dishwasher with a stainless front beside the sink
+    deco(PX + D, PX + D + 0.004, 0.1, KB - 0.06, c + 0.45, c + 1.05, M.steel); deco(PX + D + 0.004, PX + D + 0.024, 0.74, 0.76, c + 0.55, c + 0.95, M.steel); }
+  block(PX, PX + D, sz0, sz1, 0, KB);
+
+  // black track lighting: a rectangle of surface track with adjustable spots
+  { const tx = [2.05, 3.0], tz = [19.05, 24.0], tr = (a0, a1, b0, b1) => add(mk(a0, a1, H - 0.05, H - 0.02, b0, b1, M.black), { ceiling: true, shadow: false });
+    for (const x of tx) tr(x - 0.018, x + 0.018, tz[0], tz[1]); for (const z of tz) tr(tx[0] - 0.018, tx[1] + 0.018, z - 0.018, z + 0.018);
+    for (const x of tx) for (let z = tz[0] + 0.55; z < tz[1] - 0.2; z += 1.1) {
+      add(mkCyl(0.006, H - 0.12, H - 0.05, x, z, M.black), { ceiling: true });
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.13, 24), M.black); s.position.set(x + (x < 2.5 ? -0.03 : 0.03), H - 0.16, z); s.rotation.z = x < 2.5 ? -0.45 : 0.45; add(s, { ceiling: true });
+      const l = new THREE.Mesh(new THREE.CircleGeometry(0.026, 24), M.ledNeutral); l.position.set(x + (x < 2.5 ? -0.06 : 0.06), H - 0.215, z); l.rotation.x = Math.PI / 2; l.rotation.y = x < 2.5 ? 0.45 : -0.45; add(l, { ceiling: true, shadow: false }); } }
+}
+FURN = true;
+{ const W2 = W - 0.01, PX = R.x0 + t2 / 2 + 0.005, KB = 0.9;
+  // bar: fruit bowl
+  model('wooden_bowl_01', 2.0, BAR.top + 0.01, R.z0 + 0.0, { s: 0.75 });
+  for (const [dx, dz, c] of [[0, 0, 0xe07a2a], [0.06, 0.04, 0xd8322a], [-0.05, 0.05, 0xe8b02a], [0.03, -0.05, 0xe07a2a]]) add(mkSph(0.035, 2.0 + dx, BAR.top + 0.06, R.z0 + dz, std({ color: c, roughness: 0.5 })));
+  // outer-wall run: utensil crock and boards by the range, canisters and cookbooks on the open shelves, a herb pot
+  add(mkCyl(0.06, 0.9, 1.06, W2 - 0.2, 20.95, M.cream, 32)); for (const dz of [-0.02, 0.015, 0.03]) add(mkCyl(0.008, 1.0, 1.28, W2 - 0.2 + dz, 20.95 + dz, M.oak, 12));
+  deco(W2 - 0.04, W2 - 0.02, 0.9, 1.32, 20.6, 20.88, M.oak);
+  for (const [z, y] of [[20.15, 1.525], [20.3, 1.525], [20.45, 1.525], [23.55, 1.825], [23.7, 1.825]]) add(mkCyl(0.05, y, y + 0.17, W2 - 0.18, z, M.glass, 24));
+  for (let i = 0; i < 6; i++) deco(W2 - 0.3, W2 - 0.08, 1.825, 2.03 - (i % 3) * 0.02, 20.55 + i * 0.045, 20.585 + i * 0.045, [M.cream, M.oak, M.velvet][i % 3]);
+  model('potted_plant_04', W2 - 0.25, 2.145, 23.9, { s: 0.35 }); model('potted_plant_04', W2 - 0.2, KB, 19.4, { s: 0.42 });
+  // sink run: plant and soap by the tap, bowls on the counter
+  model('potted_plant_04', PX + 0.18, KB, 21.75, { s: 0.4 }); add(mkCyl(0.03, KB, KB + 0.16, PX + 0.12, 21.95, M.blackGlass, 24));
+  for (let k = 0; k < 3; k++) add(mkCyl(0.11 - k * 0.008, KB + k * 0.04, KB + 0.04 + k * 0.04, PX + 0.3, 23.5, M.cream, 40, 0.12 - k * 0.008));
+}
 FURN = false;
 
 
@@ -1219,12 +1317,11 @@ frame(0.7, 3.3, 0.8, 3.0);
 linLine(0.85, 3.4, 0.85, 14.3); linLine(2.35, 3.4, 2.35, 8.45); linLine(2.35, 9.85, 2.35, 14.3);
 frame(1.05, 2.7, 14.6, 16.8);
 linLine(0.475, R.z0 + 0.25, 0.475, PE - 0.25);
-linLine(2.5, 19.6, 2.5, 24.25);
 led(0.005, 0.025, H - 0.035, H - 0.02, 0.6, R.z0 - 0.05, M.ledWarm, true);                                   // shadow gaps
 led(W - 0.025, W - 0.005, H - 0.035, H - 0.02, 0.5, 8.3, M.ledWarm, true); led(W - 0.025, W - 0.005, H - 0.035, H - 0.02, 14.0, R.z0 - 0.05, M.ledWarm, true);
 const downs = [[1.2, 1.3], [2.8, 1.3], [1.2, 2.5], [2.8, 2.5], [3.45, 4.9], [3.45, 6.05], [3.45, 7.2], [1.6, 4.6], [1.6, 8.0],
   [0.5, 10.6], [0.5, 12.85], [2.2, 11.1], [2.2, 12.3], [2.2, 13.25], [3.4, 14.4], [0.45, 15.3], [0.45, 16.3], [3.4, 17.3],
-  [2.5, 19.0], [1.6, 20.2], [3.0, 20.2], [1.6, 21.6], [3.0, 21.6], [2.4, 22.8], [3.0, 23.6], [2.3, 24.5],
+  [2.52, 18.85], [2.52, 24.15],
   [0.48, 22.85], [0.45, 23.7], [-0.3, 23.35], [-1.05, 23.15], [-2.0, 22.8], [-2.0, 23.65]];
 for (const [x, z] of downs) { add(mkCyl(0.045, H - 0.026, H - 0.02, x, z, M.black), { ceiling: true, shadow: false }); add(mkCyl(0.032, H - 0.03, H - 0.026, x, z, M.ledNeutral), { ceiling: true, shadow: false }); }
 for (const [dx, dz, up] of [[0, 0, 0], [0.3, 0.18, 0.15], [-0.26, 0.22, 0.28]])                          // entrance globes
@@ -1244,7 +1341,6 @@ const points = [[2, 1.9], [1.7, 6.3], [1.3, 10.8], [2.2, 13.3], [1.8, 15.7], [2.
 });
 const rects = [];
 { const r = new THREE.RectAreaLight(0xffe7c4, 1, 0.08, 1.55); r.position.set(1.875, 1.67, 15.7); r.rotation.x = -Math.PI / 2; scene.add(r); rects.push([r, 10]); }
-{ const r = new THREE.RectAreaLight(0xffd8a6, 1, 2.2, 0.06); r.position.set(3.17, 1.48, 24.73); r.rotation.x = -Math.PI / 2; scene.add(r); rects.push([r, 8]); }
 { const r = new THREE.RectAreaLight(0xffcf96, 1, 0.12, 3.4); r.position.set(0.3, 0.085, 10.8); r.rotation.x = -Math.PI / 2; scene.add(r); rects.push([r, 4]); }
 
 let evening = false;
@@ -1316,15 +1412,16 @@ const ZONES = [
     '1.6 m linear LED pendant inside a ceiling frame of linear LED.',
     'The side door sits centred on the right wall, with a wall panel and a brass sconce on either side; it matches the front door.'] },
   { id: 'hatch', name: 'Kitchen bar & displays', z: [17.9, 18.2], view: [2.5, 16.2, 2.5, 19.6], items: [
-    'The kitchen front is open below a 40 cm bulkhead, following the kitchen plan reference.',
-    '2 m closed bar: fluted oak front on the hall side, green marble top that overhangs into the kitchen for three velvet stools.',
-    'Two 50 cm display cabinets at the ends: black metal frames, glass on three sides, oak backs, glass shelves, vertical light strips, glassware and bowls.',
-    'Two glass globe pendants over the bar.'] },
-  { id: 'kitchen', name: 'Kitchen', z: [18.2, 24.2], view: [1.8, 20.3, 3.6, 24.0], items: [
-    'Kitchen is 3 x 6 m: it runs 2 m past the end of the passage, alongside the bathroom.',
-    'L-shaped kitchen: greige matte cabinets top and bottom, white quartz worktop, marble-look backsplash and floor.',
-    'Honey-oak tall units for the fridge and the ovens; sink on the back wall; hob and hood on the right wall.',
-    'Breakfast side of the bar with three stools; under-cabinet LED, downlights and a linear light.'] },
+    'Kitchen front as in your reference: open below a 40 cm bulkhead, a 40 cm black-framed glass display tower at each end (glass on three sides, oak back, glass shelves, light strips on the front edges, stemware, decanters and bowls).',
+    '2.15 m bar between them: fluted light-oak front facing the dining room with a light strip under the top, 5 cm dark green marble top overhanging 30 cm on the dining side.',
+    'Four cognac leather bar stools with low backs and slim black frames with footrests, on the dining side.'] },
+  { id: 'kitchen', name: 'Kitchen', z: [18.2, 25.1], x: [1, 4.1], view: [2.5, 18.9, 2.4, 24.9], items: [
+    'Kitchen 3 x 6.85 m, laid out like the reference as seen from the bar: cooking on the outer wall (left), appliances on the back wall, sink on the passage wall (right).',
+    'Outer wall: cream base cabinets, open oak shelves with canisters and cookbooks between the upper cabinets, an 80 cm stainless gas range with five burners under a stainless chimney hood.',
+    'Back wall: a 60 cm upright stainless deep freezer, a 92 cm stainless French-door fridge with a water and ice dispenser, and a tall cream tower with a built-in oven and microwave; cream cabinets above.',
+    'Passage wall: double-bowl stainless sink with a black gooseneck tap, a dishwasher with a stainless front, upper cabinets either side of an open splash.',
+    'Cream matte handleless cabinets with shadow gaps, dark green marble worktops and full-height green marble backsplash, light under the upper cabinets.',
+    'Black surface track lighting with adjustable spots, two downlights; large-format beige porcelain floor tiles (60 x 120), matching the bathroom.'] },
   { id: 'passage', name: 'Passage', z: [18.2, 22.2], x: [0, 1], view: [0.48, 18.0, 0.48, 22.2], items: [
     'Only the outer wall is walnut slats; the kitchen side is painted with wall panels and two brass sconces.',
     'Plain gypsum ceiling with a linear light down the middle.',
@@ -1532,8 +1629,8 @@ const SHOTS = [
   ['09-dining', 'Dining and the side door', [3.4, 1.45, 14.0], [1.0, 1.0, 17.4]],
   ['10-dining-wall', 'Dining toward the panelled wall', [1.0, 1.45, 13.6], [2.6, 1.0, 17.6]],
   ['11-kitchen-bar', 'Kitchen bar and display cabinets', [2.5, 1.45, 15.4], [2.5, 1.1, 19.6]],
-  ['12-kitchen', 'Kitchen toward the back', [2.95, 1.5, 19.35], [1.9, 1.0, 25.0]],
-  ['13-kitchen-back', 'Kitchen toward the bar', [3.0, 1.45, 24.6], [2.0, 1.1, 18.6]],
+  ['12-kitchen', 'Kitchen toward the back', [2.5, 1.5, 18.75], [2.48, 1.05, 25.0]],
+  ['13-kitchen-back', 'Kitchen toward the bar', [2.5, 1.5, 24.15], [2.5, 1.05, 17.5]],
   ['14-passage', 'Wood passage to the bathroom', [0.48, 1.45, 18.0], [0.48, 1.2, 22.2]],
   ['15-bathroom', 'Bathroom from the door', [0.5, 1.45, 22.5], [-2.2, 1.2, 23.6]],
   ['16-bathroom-back', 'Bathroom toward the WC and laundry closet', [-1.3, 1.5, 22.5], [0.5, 1.1, 24.3]],
@@ -1560,7 +1657,7 @@ function endPose() { ceilingParts.forEach(c => c.visible = !topView); camera.fov
 // angle picker: a saved preview of every angle and a saved tick list, so a set can leave some angles out
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const picked = new Set(store.get('villaShotPick') ?? SHOTS.map(s => s[0]));
-let previews = store.get('villaShotPreviews4') || {};
+let previews = store.get('villaShotPreviews5') || {};
 const gPick = document.getElementById('gPick');
 function drawPicker() {
   gPick.innerHTML = '';
@@ -1585,7 +1682,7 @@ async function makePreviews() {
     g.drawImage(src, (sw - 16 * k) / 2, (sh - 9 * k) / 2, 16 * k, 9 * k, 0, 0, 320, 180);
     previews[s[0]] = c.toDataURL('image/jpeg', 0.75); endPose();
   }
-  store.set('villaShotPreviews4', previews); drawPicker();
+  store.set('villaShotPreviews5', previews); drawPicker();
 }
 function openGallery() {
   document.exitPointerLock?.(); startEl.style.display = 'none'; gal.classList.add('open'); drawPicker();
