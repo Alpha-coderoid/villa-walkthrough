@@ -1527,7 +1527,17 @@ const SHOTS = [
   ['16-bathroom-back', 'Bathroom toward the WC and laundry closet', [-1.3, 1.5, 22.5], [0.5, 1.1, 24.3]],
   ['17-cutaway', 'Whole floor from above (no ceiling)', [W / 2 + 9, 15, L / 2 + 7], [W / 2 - 0.5, 0, L / 2 + 1], { top: true }],
 ];
-let shoot = null, shots = [];
+let shoot = null, shots = [], dlNS = null;
+if (window.claude?.use) window.claude.use('downloads').then(n => dlNS = n).catch(() => {});
+const toBlob = url => { const bin = atob(url.split(',')[1]), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return new Blob([b], { type: 'image/jpeg' }); };
+async function saveFile(name, blob) {   // inside Claude: the platform's save; elsewhere: a normal browser download
+  if (window.claude?.use) {
+    if (!dlNS) { gStatus.textContent = 'Saving files is not available in this view.'; return; }
+    try { await dlNS.save({ filename: name, data: blob }); } catch (e) { gStatus.textContent = e?.code === 'declined' ? 'Save cancelled.' : 'Could not save the file here.'; }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 const gal = document.getElementById('gallery'), gGrid = document.getElementById('gGrid'), gStatus = document.getElementById('gStatus'), gZip = document.getElementById('gZip'), gStop = document.getElementById('gStop');
 function poseShot(s) {
   const [, , p, t, o = {}] = s;
@@ -1537,7 +1547,7 @@ function poseShot(s) {
 function endPose() { ceilingParts.forEach(c => c.visible = !topView); camera.fov = 68; camera.updateProjectionMatrix(); }
 function addShot(s, url) {
   shots.push({ name: s[0] + '.jpg', url });
-  const a = document.createElement('a'); a.href = url; a.download = s[0] + '.jpg'; a.innerHTML = `<img src="${url}" alt=""><span></span>`; a.querySelector('span').textContent = s[1]; gGrid.appendChild(a);
+  const a = document.createElement('a'); a.href = url; a.download = s[0] + '.jpg'; a.innerHTML = `<img src="${url}" alt=""><span></span>`; a.querySelector('span').textContent = s[1]; a.onclick = e => { e.preventDefault(); saveFile(s[0] + '.jpg', toBlob(url)); }; gGrid.appendChild(a);
   gZip.hidden = false;
 }
 async function runShots(q) {
@@ -1593,7 +1603,7 @@ function zipShots() {
   }
   const cs = cen.reduce((a, b) => a + b.byteLength, 0), e = new DataView(new ArrayBuffer(22));
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, shots.length, true); e.setUint16(10, shots.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([...parts, ...cen, e], { type: 'application/zip' })); a.download = 'villa-photos.zip'; a.click();
+  saveFile('villa-photos.zip', new Blob([...parts, ...cen, e], { type: 'application/zip' }));
 }
 document.getElementById('gClose').onclick = () => { if (shoot) shoot.cancel = true; gal.classList.remove('open'); };
 gStop.onclick = () => { if (shoot) shoot.cancel = true; };
