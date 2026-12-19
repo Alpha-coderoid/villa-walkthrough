@@ -1527,7 +1527,7 @@ const SHOTS = [
   ['09-dining', 'Dining and the side door', [3.4, 1.45, 14.0], [1.0, 1.0, 17.4]],
   ['10-dining-wall', 'Dining toward the marble wall', [1.0, 1.45, 13.6], [2.6, 1.0, 17.6]],
   ['11-kitchen-bar', 'Kitchen bar and display cabinets', [2.5, 1.45, 15.4], [2.5, 1.1, 19.6]],
-  ['12-kitchen', 'Kitchen toward the back', [1.35, 1.5, 18.55], [2.7, 1.0, 24.9]],
+  ['12-kitchen', 'Kitchen toward the back', [2.95, 1.5, 19.35], [1.9, 1.0, 25.0]],
   ['13-kitchen-back', 'Kitchen toward the bar', [3.0, 1.45, 24.6], [2.0, 1.1, 18.6]],
   ['14-passage', 'Wood passage to the bathroom', [0.48, 1.45, 18.0], [0.48, 1.2, 22.2]],
   ['15-bathroom', 'Bathroom from the door', [0.5, 1.45, 22.5], [-2.2, 1.2, 23.6]],
@@ -1555,7 +1555,7 @@ function endPose() { ceilingParts.forEach(c => c.visible = !topView); camera.fov
 // angle picker: a saved preview of every angle and a saved tick list, so a set can leave some angles out
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const picked = new Set(store.get('villaShotPick') ?? SHOTS.map(s => s[0]));
-let previews = store.get('villaShotPreviews2') || {};
+let previews = store.get('villaShotPreviews3') || {};
 const gPick = document.getElementById('gPick');
 function drawPicker() {
   gPick.innerHTML = '';
@@ -1580,7 +1580,7 @@ async function makePreviews() {
     g.drawImage(src, (sw - 16 * k) / 2, (sh - 9 * k) / 2, 16 * k, 9 * k, 0, 0, 320, 180);
     previews[s[0]] = c.toDataURL('image/jpeg', 0.75); endPose();
   }
-  store.set('villaShotPreviews2', previews); drawPicker();
+  store.set('villaShotPreviews3', previews); drawPicker();
 }
 function openGallery() {
   document.exitPointerLock?.(); startEl.style.display = 'none'; gal.classList.add('open'); drawPicker();
