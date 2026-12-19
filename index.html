@@ -50,6 +50,7 @@ button:hover{background:#353b44}button:focus-visible{outline:2px solid #e8b77a;o
 .pick.on{border-color:#e8b77a;opacity:1;color:#eee}
 .pick img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;display:block;background:#2a2f36;margin-bottom:3px}
 .pick input{position:absolute;left:9px;top:9px;width:20px;height:20px;accent-color:#e8b77a}
+.gauto{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;cursor:pointer}.gauto input{width:18px;height:18px;accent-color:#e8b77a}
 .gpickbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}.gpickbar b{margin-right:auto;font-weight:600}
 #gGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:12px}
 #gGrid a{display:block;color:#ddd;text-decoration:none;font-size:12px}#gGrid img{width:100%;border-radius:6px;display:block;margin-bottom:4px}
@@ -87,10 +88,11 @@ body.touch .desk{display:none}
 <div id="gallery"><div class="gcard">
   <button id="gClose">Close</button>
   <h2>Photo set</h2>
-  <p>Tick the angles you want this time (your choice is remembered), then pick a quality. Photos use the furniture and day/evening setting you have now. No buttons or labels appear in them. Ray-traced sets take a while (times depend on the computer); press Esc to stop and keep the photos done so far.</p>
+  <p>Photos are saved to your browser's download folder (usually Downloads). Tick the angles you want this time (your choice is remembered), then pick a quality. Photos use the furniture and day/evening setting you have now. No buttons or labels appear in them. Ray-traced sets take a while (times depend on the computer); press Esc to stop and keep the photos done so far.</p>
   <div class="gpickbar"><b id="gCount"></b><button id="gAll">Tick all</button><button id="gNone">Untick all</button><button id="gRefresh">Refresh previews</button></div>
   <div id="gPick"></div>
   <div class="gbtns"><button data-q="0">Fast (a few seconds)</button><button data-q="1" class="desk">Ray-traced (about 1 min a photo)</button><button data-q="2" class="desk">Ray-traced, high quality (about 4 min a photo)</button><button id="gStop" hidden>Stop</button></div>
+  <label class="gauto"><input type="checkbox" id="gAuto"> Save each photo as soon as it is taken</label>
   <div id="gStatus"></div>
   <div id="gGrid"></div>
   <button id="gZip" hidden>Download all (.zip)</button>
@@ -1589,8 +1591,14 @@ function openGallery() {
 document.getElementById('gAll').onclick = () => { SHOTS.forEach(s => picked.add(s[0])); store.set('villaShotPick', [...picked]); drawPicker(); };
 document.getElementById('gNone').onclick = () => { picked.clear(); store.set('villaShotPick', []); drawPicker(); };
 document.getElementById('gRefresh').onclick = () => makePreviews();
+// optional auto-save: each photo is saved the moment it is taken, one after another (inside Claude each one asks to confirm)
+const gAuto = document.getElementById('gAuto');
+gAuto.checked = store.get('villaShotAuto') ?? true;
+gAuto.onchange = () => store.set('villaShotAuto', gAuto.checked);
+let saveQueue = Promise.resolve();
 function addShot(s, url) {
   shots.push({ name: s[0] + '.jpg', url });
+  if (gAuto.checked) saveQueue = saveQueue.then(() => saveFile(s[0] + '.jpg', toBlob(url)));
   const a = document.createElement('a'); a.href = url; a.download = s[0] + '.jpg'; a.innerHTML = `<img src="${url}" alt=""><span></span>`; a.querySelector('span').textContent = s[1]; a.onclick = e => { e.preventDefault(); saveFile(s[0] + '.jpg', toBlob(url)); }; gGrid.appendChild(a);
   gZip.hidden = false;
 }
