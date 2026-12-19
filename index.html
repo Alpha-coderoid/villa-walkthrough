@@ -45,6 +45,12 @@ button:hover{background:#353b44}button:focus-visible{outline:2px solid #e8b77a;o
 #gClose{position:absolute;right:14px;top:14px}
 .gbtns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 #gStatus{font-size:13px;color:#e8b77a;min-height:18px;margin-bottom:10px}
+#gPick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:14px}
+.pick{position:relative;display:block;cursor:pointer;font-size:12px;color:#c9c2b8;border:2px solid transparent;border-radius:8px;padding:3px;opacity:.45}
+.pick.on{border-color:#e8b77a;opacity:1;color:#eee}
+.pick img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;display:block;background:#2a2f36;margin-bottom:3px}
+.pick input{position:absolute;left:9px;top:9px;width:20px;height:20px;accent-color:#e8b77a}
+.gpickbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}.gpickbar b{margin-right:auto;font-weight:600}
 #gGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:12px}
 #gGrid a{display:block;color:#ddd;text-decoration:none;font-size:12px}#gGrid img{width:100%;border-radius:6px;display:block;margin-bottom:4px}
 #lookHint{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));font-size:12px;color:#fff9;display:none;pointer-events:none;text-align:right}
@@ -81,7 +87,9 @@ body.touch .desk{display:none}
 <div id="gallery"><div class="gcard">
   <button id="gClose">Close</button>
   <h2>Photo set</h2>
-  <p>Takes 17 photos covering every area from fixed angles, with the furniture and day/evening setting you have now. No buttons or labels appear in them. Ray-traced sets take a while (times depend on the computer); press Esc to stop and keep the photos done so far.</p>
+  <p>Tick the angles you want this time (your choice is remembered), then pick a quality. Photos use the furniture and day/evening setting you have now. No buttons or labels appear in them. Ray-traced sets take a while (times depend on the computer); press Esc to stop and keep the photos done so far.</p>
+  <div class="gpickbar"><b id="gCount"></b><button id="gAll">Tick all</button><button id="gNone">Untick all</button><button id="gRefresh">Refresh previews</button></div>
+  <div id="gPick"></div>
   <div class="gbtns"><button data-q="0">Fast (a few seconds)</button><button data-q="1" class="desk">Ray-traced (about 1 min a photo)</button><button data-q="2" class="desk">Ray-traced, high quality (about 4 min a photo)</button><button id="gStop" hidden>Stop</button></div>
   <div id="gStatus"></div>
   <div id="gGrid"></div>
@@ -326,10 +334,10 @@ const M = {
   olive:   fabric(0x7b7a4c),
   cream:   std({ color: 0xf1ebe1, roughness: 0.55 }),
   cab:     phys({ color: 0xd3cabd, roughness: 0.45, clearcoat: 0.2, clearcoatRoughness: 0.4 }),
-  calacatta: phys({ map: marble2('#f6f3ee', '#ede7de', '#a39079', { veinA: 0.55, dir: 0.95, cloudA: 0.04, main: 5 }), roughness: 0.14, clearcoat: 0.6, clearcoatRoughness: 0.08 }),   // bathroom wall porcelain slabs
-  calacatta2: phys({ map: marble2('#f5f2ec', '#ece5db', '#9a8874', { veinA: 0.5, dir: 2.2, cloudA: 0.05, main: 4 }), roughness: 0.14, clearcoat: 0.6, clearcoatRoughness: 0.08 }),
-  bathFloor: std({ map: marble2('#cbc3b8', '#c2b9ad', '#93897d', { veinA: 0.25, dir: 0.4, cloudA: 0.06, size: 1024 }), roughness: 0.5 }),                // warm grey matt porcelain
-  grout:   std({ color: 0x8c857c, roughness: 0.95 }),
+  calacatta: phys({ map: marble2('#e8dbc6', '#ddcdb4', '#a8845a', { veinA: 0.55, dir: 0.95, cloudA: 0.04, main: 5 }), roughness: 0.14, clearcoat: 0.6, clearcoatRoughness: 0.08 }),   // bathroom wall porcelain slabs: beige marble look (crema) with soft gold veins
+  calacatta2: phys({ map: marble2('#e6d8c2', '#dac9af', '#9e7c52', { veinA: 0.5, dir: 2.2, cloudA: 0.05, main: 4 }), roughness: 0.14, clearcoat: 0.6, clearcoatRoughness: 0.08 }),
+  bathFloor: std({ map: marble2('#ddd0bb', '#d3c5ae', '#b9a68a', { veinA: 0.25, dir: 0.4, cloudA: 0.06, size: 1024 }), roughness: 0.5 }),                // beige matt porcelain
+  grout:   std({ color: 0xb8a78d, roughness: 0.95 }),
   ceramic: phys({ color: 0xf7f6f3, roughness: 0.12, clearcoat: 0.9, clearcoatRoughness: 0.05 }),
   towel:   std({ color: 0xe9e1d4, roughness: 1 }),
   quartz:  phys({ map: marble2('#f5f3ef', '#ebe7e0', '#c9c3ba', { veinA: 0.15, size: 1024 }), roughness: 0.2, clearcoat: 0.7, clearcoatRoughness: 0.06 }),
@@ -937,7 +945,7 @@ FURN = false;
 
 /* --- ZONE 8: bathroom (x -2.5 to 0.95, z 22.3 to 24.15) straight behind the passage door, laundry closet (x 0 to 0.95, z 24.15 to 25.05)
    set into the wall facing the door. Layout from the owner's photo: along the back wall the wall-hung WC first, then the vanity, then the
-   walk-in shower across the full width at the far end. Calacatta porcelain slabs, green marble shower, five lit in-wall niches,
+   walk-in shower across the full width at the far end. One-tone beige marble-look porcelain throughout, lit in-wall niches,
    a small frosted window above the WC, wavy backlit mirror, brushed brass. */
 {
   const BX0 = BATH.x0, BX1 = R.x0 - t2 / 2, BZ0 = BATH.z0, BZ1 = BATH.z1, SH = -1.45, FZ = BZ1 - 0.2, th = 0.012, gap = 0.003;
@@ -971,20 +979,20 @@ FURN = false;
   for (let x = BX0; x < BX1 - 0.01; x += 1.2) for (let z = BZ0; z < BZ1 - 0.01; z += 0.6) deco(x + 0.0015, Math.min(x + 1.2, BX1) - 0.0015, 0.0005, 0.008, z + 0.0015, Math.min(z + 0.6, BZ1) - 0.0015, M.bathFloor);
   for (let z = BZ1; z < L - 0.01; z += 0.6) deco(0.0015, BX1 - 0.0015, 0.0005, 0.008, z + 0.0015, Math.min(z + 0.6, L) - 0.0015, M.bathFloor);
 
-  // walls outside the shower: calacatta. Front wall (door side) with the tall niche opposite the WC
+  // walls outside the shower: beige slabs
   slabs('x', BZ0, 1, SH, 0, M.calacatta);
   slabs('x', BZ0, 1, 0, 0.12, M.calacatta); slabs('x', BZ0, 1, 0.88, BX1, M.calacatta); slabs('x', BZ0, 1, 0.12, 0.88, M.calacatta, 2.13, H - 0.02);   // passage-end wall, door reveal
   slabs('z', BX1, -1, BZ0, L, M.calacatta, 0, H - 0.02, 1.0);                                // kitchen-side wall (and inside the closet)
-  // shower: dark green marble on the end wall, the front and back walls and the side of the false wall
+  // shower: the same beige slabs on the end wall, the front and back walls and the side of the false wall
   const sN = { ...BATH.side[0] }, bN = { ...BATH.back[0], shelves: [1.4] }, win = BATH.back[1];
-  slabs('z', BX0, 1, BZ0, sN.s0, M.stairGreen); slabs('z', BX0, 1, sN.s1, BZ1, M.stairGreen);
-  slabs('z', BX0, 1, sN.s0, sN.s1, M.stairGreen, 0, sN.y0); slabs('z', BX0, 1, sN.s0, sN.s1, M.stairGreen, sN.y1, H - 0.02);
-  niche('z', BX0, 1, sN, M.stairGreen, 0.1, BX0 - T);
-  slabs('x', BZ0, 1, BX0, SH, M.stairGreen);
-  slabs('x', BZ1, -1, BX0, bN.s0, M.stairGreen); slabs('x', BZ1, -1, bN.s1, SH, M.stairGreen);
-  slabs('x', BZ1, -1, bN.s0, bN.s1, M.stairGreen, 0, bN.y0); slabs('x', BZ1, -1, bN.s0, bN.s1, M.stairGreen, bN.y1, H - 0.02);
-  niche('x', BZ1, -1, bN, M.stairGreen, 0.1, BZ1 + T);
-  slabs('z', SH, -1, FZ, BZ1, M.stairGreen);
+  slabs('z', BX0, 1, BZ0, sN.s0, M.calacatta); slabs('z', BX0, 1, sN.s1, BZ1, M.calacatta);
+  slabs('z', BX0, 1, sN.s0, sN.s1, M.calacatta, 0, sN.y0); slabs('z', BX0, 1, sN.s0, sN.s1, M.calacatta, sN.y1, H - 0.02);
+  niche('z', BX0, 1, sN, M.calacatta, 0.1, BX0 - T);
+  slabs('x', BZ0, 1, BX0, SH, M.calacatta);
+  slabs('x', BZ1, -1, BX0, bN.s0, M.calacatta); slabs('x', BZ1, -1, bN.s1, SH, M.calacatta);
+  slabs('x', BZ1, -1, bN.s0, bN.s1, M.calacatta, 0, bN.y0); slabs('x', BZ1, -1, bN.s0, bN.s1, M.calacatta, bN.y1, H - 0.02);
+  niche('x', BZ1, -1, bN, M.calacatta, 0.1, BZ1 + T);
+  slabs('z', SH, -1, FZ, BZ1, M.calacatta);
 
   // false wall along the back (x SH..0, 20 cm): hides the WC cistern and the vanity pipes; long lit niche over the WC, window above it
   { const wN = { s0: -0.55, s1: -0.05, y0: 1.2, y1: 1.55 }, C = M.calacatta, C2 = M.calacatta2;
@@ -1321,7 +1329,7 @@ const ZONES = [
     'Size: 3.45 x 1.85 m, straight through the passage door; it sticks out 2.45 m past the house\'s left wall. Facing the door, set into the wall, is the 0.9 x 0.9 m laundry closet, so the wall shared with the kitchen is 2.75 m.',
     'Layout (as in your photo): along the back wall the wall-hung WC first, then the floating vanity, then the walk-in shower across the full width at the far end.',
     'Laundry closet: fluted walnut doors closing it off (a 60 cm opening leaf and a narrow fixed one); inside a front-loading washer, a quartz worktop over it, three lit walnut shelves above and baskets beside it.',
-    'Walls: large-format calacatta-look porcelain slabs (120 x 240 cm) floor to ceiling with 3 mm joints; the shower in dark green marble-look slabs that echo the stair risers.',
+    'One beige tone throughout, as in your photo: large-format beige marble-look (crema) porcelain slabs (120 x 240 cm) floor to ceiling with 3 mm joints, the shower included, and a matching beige matt floor.',
     'In-wall shelves: lit niches with brass sills: a long one above the WC, a long one and a tall one in the shower, plus the closet shelves.',
     'Small frosted window high above the WC (44 x 55 cm) with an extractor fan in the glass, set in a deep porcelain-lined reveal.',
     'WC: wall-hung rimless bowl on a 20 cm false wall that hides the cistern and runs behind the vanity, brushed brass flush plate, bidet sprayer (shattaf).',
@@ -1329,10 +1337,9 @@ const ZONES = [
     'Walk-in shower: 10 mm clear glass panel with a 70 cm opening on the towel side, stabiliser bar, ceiling rain head, thermostatic mixer, hand shower, brass linear drain, floor light line.',
     'Brass heated towel rail by the shower opening; cove light all round the ceiling; six IP65 downlights; the walnut door stands open against the kitchen-side wall.'] },
   { id: 'bathbuy', name: 'Bathroom: materials to buy', z: [-9, -9], view: [0.5, 22.55, -1.7, 24.6], items: [
-    'Wall porcelain, calacatta look, 120 x 240 cm: about 21 m² (8 slabs incl. 10% cutting).',
-    'Wall porcelain, dark green marble look, 120 x 240 cm: about 12.5 m² (5 slabs) for the shower walls.',
-    'Floor porcelain, warm grey matt 60 x 120 cm: about 8 m² (incl. 10%), anti-slip R11 grade for the shower area (about 2.5 m²).',
-    'Tile adhesive for large formats (C2TE S1), levelling clips, 2-3 mm epoxy grout in a matching warm grey.',
+    'Wall porcelain, beige marble look (crema with gold veins), 120 x 240 cm: about 33 m² (13 slabs incl. 10% cutting), shower included.',
+    'Floor porcelain, beige matt 60 x 120 cm (same tone as the walls): about 8 m² (incl. 10%), anti-slip R11 grade for the shower area (about 2.5 m²).',
+    'Tile adhesive for large formats (C2TE S1), levelling clips, 2-3 mm epoxy grout in a matching beige.',
     'Waterproofing: cementitious or liquid membrane on the whole floor plus shower walls to 2.1 m (about 16 m²), corner tape, sealing collars.',
     'Linear shower drain 80 cm, brushed brass grate; floor screed laid to fall toward it.',
     'Shower glass: 10 mm clear tempered panel 95 x 200 cm, black wall channel and floor profile, stabiliser bar.',
@@ -1387,7 +1394,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') mapEl.hidden = !mapEl.hidden;
   if (e.code === 'KeyF') toggleFurniture();
   if (e.code === 'KeyL') { setMode(!evening); if (photo) startPhoto(); }
-  if (shoot && (e.code === 'Escape' || e.code === 'KeyR')) { shoot.cancel = true; if (shoot.q) { shoot.i = SHOTS.length; finishShots(); } return; }
+  if (shoot && (e.code === 'Escape' || e.code === 'KeyR')) { shoot.cancel = true; if (shoot.q) { shoot.i = shoot.list.length; finishShots(); } return; }
   if (e.code === 'KeyR' && !topView) togglePhoto();
   if (e.code === 'KeyP') { planEl.classList.toggle('open'); if (planEl.classList.contains('open')) document.exitPointerLock?.(); }
 });
@@ -1545,6 +1552,43 @@ function poseShot(s) {
   camera.position.set(...p); camera.fov = o.top ? 50 : 64; camera.updateProjectionMatrix(); camera.lookAt(...t);
 }
 function endPose() { ceilingParts.forEach(c => c.visible = !topView); camera.fov = 68; camera.updateProjectionMatrix(); }
+// angle picker: a saved preview of every angle and a saved tick list, so a set can leave some angles out
+const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const picked = new Set(store.get('villaShotPick') ?? SHOTS.map(s => s[0]));
+let previews = store.get('villaShotPreviews2') || {};
+const gPick = document.getElementById('gPick');
+function drawPicker() {
+  gPick.innerHTML = '';
+  for (const s of SHOTS) {
+    const lab = document.createElement('label'); lab.className = 'pick' + (picked.has(s[0]) ? ' on' : '');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = picked.has(s[0]);
+    cb.onchange = () => { cb.checked ? picked.add(s[0]) : picked.delete(s[0]); lab.classList.toggle('on', cb.checked); store.set('villaShotPick', [...picked]); countPick(); };
+    const img = document.createElement('img'); img.alt = ''; if (previews[s[0]]) img.src = previews[s[0]];
+    const t = document.createElement('span'); t.textContent = s[1];
+    lab.append(img, cb, t); gPick.appendChild(lab);
+  }
+  countPick();
+}
+function countPick() { document.getElementById('gCount').textContent = `${picked.size} of ${SHOTS.length} angles ticked`; }
+async function makePreviews() {
+  if (shoot || photo) return;
+  const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d');
+  for (const s of SHOTS) {
+    await new Promise(r => requestAnimationFrame(r));
+    poseShot(s); composer.render();
+    const src = renderer.domElement, sw = src.width, sh = src.height, k = Math.min(sw / 16, sh / 9);
+    g.drawImage(src, (sw - 16 * k) / 2, (sh - 9 * k) / 2, 16 * k, 9 * k, 0, 0, 320, 180);
+    previews[s[0]] = c.toDataURL('image/jpeg', 0.75); endPose();
+  }
+  store.set('villaShotPreviews2', previews); drawPicker();
+}
+function openGallery() {
+  document.exitPointerLock?.(); startEl.style.display = 'none'; gal.classList.add('open'); drawPicker();
+  if (SHOTS.some(s => !previews[s[0]])) makePreviews();
+}
+document.getElementById('gAll').onclick = () => { SHOTS.forEach(s => picked.add(s[0])); store.set('villaShotPick', [...picked]); drawPicker(); };
+document.getElementById('gNone').onclick = () => { picked.clear(); store.set('villaShotPick', []); drawPicker(); };
+document.getElementById('gRefresh').onclick = () => makePreviews();
 function addShot(s, url) {
   shots.push({ name: s[0] + '.jpg', url });
   const a = document.createElement('a'); a.href = url; a.download = s[0] + '.jpg'; a.innerHTML = `<img src="${url}" alt=""><span></span>`; a.querySelector('span').textContent = s[1]; a.onclick = e => { e.preventDefault(); saveFile(s[0] + '.jpg', toBlob(url)); }; gGrid.appendChild(a);
@@ -1552,33 +1596,35 @@ function addShot(s, url) {
 }
 async function runShots(q) {
   if (shoot) return;
+  const list = SHOTS.filter(s => picked.has(s[0]));
+  if (!list.length) { gStatus.textContent = 'Tick at least one angle first.'; return; }
   if (topView) toggleTop(); if (photo) togglePhoto();
   document.exitPointerLock?.(); gGrid.innerHTML = ''; shots = []; gZip.hidden = true; gStop.hidden = false;
   const tag = (evening ? 'evening' : 'day') + (showFurn ? '' : '-empty');
   if (q === 0) {
-    shoot = { q, cancel: false };
-    for (let i = 0; i < SHOTS.length && !shoot.cancel; i++) {
-      gStatus.textContent = `Photo ${i + 1} of ${SHOTS.length}: ${SHOTS[i][1]}`;
+    shoot = { q, list, cancel: false };
+    for (let i = 0; i < list.length && !shoot.cancel; i++) {
+      gStatus.textContent = `Photo ${i + 1} of ${list.length}: ${list[i][1]}`;
       await new Promise(r => requestAnimationFrame(r));
-      poseShot(SHOTS[i]); composer.render(); composer.render();
-      addShot([SHOTS[i][0] + '-' + tag, SHOTS[i][1]], renderer.domElement.toDataURL('image/jpeg', 0.92)); endPose();
+      poseShot(list[i]); composer.render(); composer.render();
+      addShot([list[i][0] + '-' + tag, list[i][1]], renderer.domElement.toDataURL('image/jpeg', 0.92)); endPose();
     }
     finishShots();
   } else {
-    shoot = { q, i: 0, target: q === 1 ? 28 : 110, tag, cancel: false, posed: false };
+    shoot = { q, list, i: 0, target: q === 1 ? 28 : 110, tag, cancel: false, posed: false };
     gal.classList.remove('open'); photo = true; photoEl.hidden = false; await startPhoto();
   }
 }
 // called from the render loop while ray-traced shots run
 function shootStep() {
-  const s = SHOTS[shoot.i];
+  const s = shoot.list[shoot.i];
   if (!shoot.posed) { const reset = !!(s[4]?.top) !== !!shoot.top; poseShot(s); shoot.top = !!s[4]?.top; if (reset) pt.setScene(scene, camera); else pt.updateCamera(); shoot.posed = true; }
   pt.renderSample();
-  photoEl.textContent = `Photo set · ${shoot.i + 1} of ${SHOTS.length}: ${s[1]} · ${Math.min(100, Math.floor(pt.samples / shoot.target * 100))}% · Esc to stop`;
+  photoEl.textContent = `Photo set · ${shoot.i + 1} of ${shoot.list.length}: ${s[1]} · ${Math.min(100, Math.floor(pt.samples / shoot.target * 100))}% · Esc to stop`;
   if (pt.samples >= shoot.target) {
     addShot([s[0] + '-' + shoot.tag + '-rt', s[1]], renderer.domElement.toDataURL('image/jpeg', 0.93));
     shoot.i++; shoot.posed = false;
-    if (shoot.i >= SHOTS.length || shoot.cancel) finishShots();
+    if (shoot.i >= shoot.list.length || shoot.cancel) finishShots();
   }
 }
 function finishShots() {
@@ -1672,7 +1718,7 @@ const joy = { on: false, x: 0, y: 0, id: null };
   B('bTop').onclick = () => { if (photo) togglePhoto(); toggleTop(); };
   B('bMap').onclick = () => { mapEl.hidden = !mapEl.hidden; };
   B('bPhoto').onclick = () => { if (!topView) togglePhoto(); };
-  B('bShots').onclick = () => { document.exitPointerLock?.(); startEl.style.display = 'none'; gal.classList.add('open'); };
+  B('bShots').onclick = () => openGallery();
   for (const b of document.querySelectorAll('#bar button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   setInterval(() => { press('bEve', evening); press('bFurn', showFurn); press('bTop', topView); press('bMap', !mapEl.hidden); press('bPhoto', photo); }, 250);
 }
