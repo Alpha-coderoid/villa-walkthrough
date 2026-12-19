@@ -866,9 +866,8 @@ FURN = true; model('potted_plant_01', 0.42, 0, 13.95, { s: 1.5 }); block(0.2, 0.
 FURN = false;
 
 /* --- ZONE 5: dining (z 13.8 to 18.2, centred on the side door) --- */
-deco(0, 0.02, 0, H, 14.3, 17.7, M.marbleWall);                                                     // book-matched marble-look wall
-led(0.02, 0.035, 0.02, H - 0.02, 14.3, 14.315); led(0.02, 0.035, 0.02, H - 0.02, 17.685, 17.7);
-led(0.025, 0.05, H - 0.04, H - 0.022, 14.32, 17.68, M.ledWarm, true);                                        // grazing light down the marble wall
+// dining wall (left wall behind the table): painted, with wall panels (بانوهات) centred on the table instead of marble
+led(0.025, 0.05, H - 0.04, H - 0.022, 14.32, 17.68, M.ledWarm, true);                                        // cove light along the top
 FURN = true; box(1.4, 2.35, 0.72, 0.76, 14.8, 16.6, M.marble); for (const z of [15.05, 16.3]) box(1.6, 2.15, 0, 0.72, z, z + 0.05, M.black);
 FURN = false;
 const chair = (cx, cz, rot) => furn(cx, cz, rot, ({ b }) => {
@@ -1187,6 +1186,10 @@ panelBay('z', W, -1, 7.65, 8.2);
 // dining: right wall either side of the side door, each with a sconce
 panelBay('z', W, -1, 14.1, 15.3); panelBay('z', W, -1, 16.9, 18.05);   // panels either side of the side door
 sconce('z', W, -1, 14.7, 1.72); sconce('z', W, -1, 17.47, 1.72);
+// dining wall opposite: a tall bay centred on the table, a two-row bay and a sconce either side, a narrow bay at each end
+for (const [a, b, tall] of [[14.4, 14.95], [15.1, 16.3, true], [16.45, 17.0], [17.15, 17.65]]) panelBay('z', 0, 1, a, b, tall);
+for (const [a, b] of [[14.4, 14.95], [16.45, 17.65]]) chairRail('z', 0, 1, a, b);
+sconce('z', 0, 1, 14.675, 1.72); sconce('z', 0, 1, 16.725, 1.72);
 // kitchen-side wall: painted, with panels and sconces, so only one wall of the passage is wood
 {
   const at = R.x0 - t2 / 2;
@@ -1267,7 +1270,7 @@ const PALETTE = [
   ['#c9b293', 'Light natural oak wood-alternative', 'Flush handleless storage built into the stairs, vertical grain.'],
   ['#d3cabd', 'Greige matte lacquer', 'Entrance shoe cabinet, kitchen cabinets.'],
   ['#cfb18c', 'SPC floor, light natural oak', '1220 x 183 mm, 5 mm + 1 mm underlay, 0.5 mm wear layer, laid along the hall. Hall, living, dining, passage. Refs: spc-37, spc-44, spc-48.'],
-  ['#f1eee9', 'White marble-look porcelain, gloss 60 x 120', 'Entrance inlay with brass edge, kitchen floor and backsplash, dining feature wall (marble alternative). Refs: post 14, wood-23, wood-28.'],
+  ['#f1eee9', 'White marble-look porcelain, gloss 60 x 120', 'Entrance inlay with brass edge, kitchen floor and backsplash. Refs: post 14, wood-23, wood-28.'],
   ['#1d1b19', 'Black marble with gold veins', 'Serving-hatch bar top on both sides. Ref: post 14.'],
   ['#e4d5bb', 'Beige marble, stair treads', '3 cm slabs with a 25 mm eased nosing on every step and landing.'],
   ['#1d3a2e', 'Dark green marble, stair risers', 'Polished 15 mm plates on every step front, set under the beige nosing.'],
@@ -1309,7 +1312,7 @@ const ZONES = [
     'Frameless glass balustrade, 95 cm, matte black handrail; step lights in the slat wall.'] },
   { id: 'dining', name: 'Dining', z: [13.8, 18.2], view: [3.4, 14.0, 1.4, 17.4], items: [
     'Table for six: white marble top on two black slab legs; cream boucle chairs on black legs.',
-    'Left wall: book-matched marble-look panel (2.8 m) with vertical light joints and a grazing light; nothing in front of it.',
+    'Left wall: painted warm off-white with wall panels (بانوهات): a tall panel centred on the table, two-row panels with a chair rail either side, and a slim brass sconce on each side; cove light along the top.',
     '1.6 m linear LED pendant inside a ceiling frame of linear LED.',
     'The side door sits centred on the right wall, with a wall panel and a brass sconce on either side; it matches the front door.'] },
   { id: 'hatch', name: 'Kitchen bar & displays', z: [17.9, 18.2], view: [2.5, 16.2, 2.5, 19.6], items: [
@@ -1527,7 +1530,7 @@ const SHOTS = [
   ['07-living-sofa', 'Living area from the TV toward the sofa and stairs', [0.5, 1.45, 12.9], [3.0, 1.1, 9.8]],
   ['08-stairs', 'Stairs and the walnut slat wall', [1.3, 1.45, 14.2], [3.4, 1.4, 11.0]],
   ['09-dining', 'Dining and the side door', [3.4, 1.45, 14.0], [1.0, 1.0, 17.4]],
-  ['10-dining-wall', 'Dining toward the marble wall', [1.0, 1.45, 13.6], [2.6, 1.0, 17.6]],
+  ['10-dining-wall', 'Dining toward the panelled wall', [1.0, 1.45, 13.6], [2.6, 1.0, 17.6]],
   ['11-kitchen-bar', 'Kitchen bar and display cabinets', [2.5, 1.45, 15.4], [2.5, 1.1, 19.6]],
   ['12-kitchen', 'Kitchen toward the back', [2.95, 1.5, 19.35], [1.9, 1.0, 25.0]],
   ['13-kitchen-back', 'Kitchen toward the bar', [3.0, 1.45, 24.6], [2.0, 1.1, 18.6]],
@@ -1557,7 +1560,7 @@ function endPose() { ceilingParts.forEach(c => c.visible = !topView); camera.fov
 // angle picker: a saved preview of every angle and a saved tick list, so a set can leave some angles out
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const picked = new Set(store.get('villaShotPick') ?? SHOTS.map(s => s[0]));
-let previews = store.get('villaShotPreviews3') || {};
+let previews = store.get('villaShotPreviews4') || {};
 const gPick = document.getElementById('gPick');
 function drawPicker() {
   gPick.innerHTML = '';
@@ -1582,7 +1585,7 @@ async function makePreviews() {
     g.drawImage(src, (sw - 16 * k) / 2, (sh - 9 * k) / 2, 16 * k, 9 * k, 0, 0, 320, 180);
     previews[s[0]] = c.toDataURL('image/jpeg', 0.75); endPose();
   }
-  store.set('villaShotPreviews3', previews); drawPicker();
+  store.set('villaShotPreviews4', previews); drawPicker();
 }
 function openGallery() {
   document.exitPointerLock?.(); startEl.style.display = 'none'; gal.classList.add('open'); drawPicker();
