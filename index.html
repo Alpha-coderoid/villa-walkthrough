@@ -1139,13 +1139,6 @@ FURN = false;
     for (let i = 0; i < 5; i++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.13, 0.004), uPVC); bl.position.set((win.s0 + win.s1) / 2, (win.y0 + win.y1) / 2 + 0.02, zw - 0.012); bl.rotation.z = i * Math.PI * 2 / 5; add(bl, { shadow: false }); }
     deco(win.s1 - 0.1, win.s1 - 0.085, win.y0 + 0.2, win.y0 + 0.3, zw - 0.05, zw - 0.03, uPVC);
 
-    // flat greige wall cabinet over the niche: two handleless doors with a shadow gap, LED washing down into the niche
-    { const y0 = 1.5, y1 = 2.1, d = 0.24, x0 = wN.s0 - 0.03, x1 = wN.s1 + 0.03, xm = (x0 + x1) / 2;
-      add(rmk(x0, x1, y0, y1, FZ - d, FZ, M.greige, 0.006));
-      deco(xm - 0.002, xm + 0.002, y0 + 0.01, y1 - 0.01, FZ - d - 0.002, FZ - d + 0.004, M.walnutDark);
-      led(x0 + 0.03, x1 - 0.03, y0 - 0.008, y0, FZ - d + 0.03, FZ - d + 0.05);
-      block(x0, x1, FZ - d, FZ, y0, y1); }
-
     // wall-hung WC beside the shower glass: rimless bowl, slim seat, matt black flush plate
     const cx = -1.95, w = 0.36, z1 = FZ, z0 = z1 - 0.54;
     add(rmk(cx - w / 2, cx + w / 2, 0.21, 0.395, z0, z1, M.ceramic, 0.085));
@@ -1196,13 +1189,20 @@ FURN = false;
       if (x + 0.004 > win.s0 && x < win.s1) { deco(x, x + 0.004, ty + 0.1, win.y0, FZ - 0.022, FZ - 0.019, M.walnutDark); deco(x, x + 0.004, win.y1, H - 0.02, FZ - 0.022, FZ - 0.019, M.walnutDark); }
       else deco(x, x + 0.004, ty + 0.1, H - 0.02, FZ - 0.022, FZ - 0.019, M.walnutDark);
     }
-    const mx0 = x0 + 0.1, mx1 = x1 - 0.1, my0 = 1.18, my1 = 1.96;
+    const mx0 = x0 + 0.17, mx1 = x1 - 0.17, my0 = 1.12, my1 = 1.98;
     const rr = (a0, a1, b0, b1, r, z, dep, mat) => { const s = new THREE.Shape();
       s.moveTo(a0 + r, b0); s.lineTo(a1 - r, b0); s.quadraticCurveTo(a1, b0, a1, b0 + r); s.lineTo(a1, b1 - r); s.quadraticCurveTo(a1, b1, a1 - r, b1);
       s.lineTo(a0 + r, b1); s.quadraticCurveTo(a0, b1, a0, b1 - r); s.lineTo(a0, b0 + r); s.quadraticCurveTo(a0, b0, a0 + r, b0);
       const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: dep, bevelEnabled: false, curveSegments: 8 }), mat); m.position.z = z; add(m, { shadow: false }); };
-    rr(mx0 - 0.025, mx1 + 0.025, my0 - 0.025, my1 + 0.025, 0.06, FZ - 0.024, 0.002, M.ledWarm);
-    rr(mx0, mx1, my0, my1, 0.05, FZ - 0.05, 0.022, M.mirror);
+    // wavy-edged mirror: soft superellipse with a rippled outline, warm halo behind it
+    const mw = mx1 - mx0, mh = my1 - my0, mcx = (mx0 + mx1) / 2, mcy = (my0 + my1) / 2, outline = sc => { const sh = new THREE.Shape(), N = 180;
+      for (let i = 0; i <= N; i++) { const t = i / N * Math.PI * 2, c = Math.cos(t), s2 = Math.sin(t);
+        const rx = Math.sign(c) * Math.pow(Math.abs(c), 0.55) * mw / 2, ry = Math.sign(s2) * Math.pow(Math.abs(s2), 0.55) * mh / 2;
+        const k = sc * (1 + 0.035 * Math.sin(7 * t + 0.6) + 0.015 * Math.sin(13 * t));
+        i ? sh.lineTo(mcx + rx * k, mcy + ry * k) : sh.moveTo(mcx + rx * k, mcy + ry * k); }
+      return sh; };
+    const piece = (sc, z, dep, mat) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(outline(sc), { depth: dep, bevelEnabled: false, curveSegments: 4 }), mat); m.position.z = z; add(m, { shadow: false }); };
+    piece(1.07, FZ - 0.024, 0.003, M.ledWarm); piece(1.0, FZ - 0.05, 0.02, M.mirror);
   }
 
   // mirror 2: tall arched full-length mirror on the front wall, opposite the vanity, slim black frame
@@ -1215,12 +1215,13 @@ FURN = false;
 
   // walk-in shower: clear 10 mm panel in a slim black frame, matt black rain head, mixer and hand shower
   { const z0 = 23.0;
-    add(mk(SH - 0.005, SH + 0.005, 0.01, 2.0, z0, FZ, M.glass), { shadow: false });
-    deco(SH - 0.015, SH + 0.015, 0, 0.03, z0, FZ, MB); deco(SH - 0.015, SH + 0.015, 0, 2.0, FZ - 0.03, FZ, MB);
-    deco(SH - 0.015, SH + 0.015, 1.97, 2.0, z0, FZ, MB); deco(SH - 0.015, SH + 0.015, 0, 2.0, z0, z0 + 0.03, MB);
-    deco(BX0, SH, 1.99, 2.01, z0 + 0.03, z0 + 0.042, MB);
+    const gh = 2.35;
+    add(mk(SH - 0.005, SH + 0.005, 0.01, gh, z0, FZ, M.glass), { shadow: false });
+    deco(SH - 0.015, SH + 0.015, 0, 0.03, z0, FZ, MB); deco(SH - 0.015, SH + 0.015, 0, gh, FZ - 0.03, FZ, MB);
+    deco(SH - 0.015, SH + 0.015, gh - 0.03, gh, z0, FZ, MB); deco(SH - 0.015, SH + 0.015, 0, gh, z0, z0 + 0.03, MB);
+    deco(BX0, SH, gh - 0.01, gh + 0.01, z0 + 0.03, z0 + 0.042, MB);
     led(SH - 0.004, SH + 0.004, 0.0, 0.004, z0, FZ - 0.03);
-    block(SH - 0.02, SH + 0.02, z0, FZ, 0, 2.0); }
+    block(SH - 0.02, SH + 0.02, z0, FZ, 0, gh); }
   deco(BX0 + 0.08, BX0 + 0.14, 0.008, 0.011, BZ0 + 0.1, BZ1 - 0.1, MB);
   add(mkCyl(0.012, H - 0.32, H - 0.02, -3.2, 23.25, MB)); deco(-3.35, -3.05, H - 0.34, H - 0.32, 23.1, 23.4, MB);
   { const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 40), MB); disc.rotation.z = Math.PI / 2; disc.position.set(BX0 + 0.018, 1.1, 23.75); add(disc);
@@ -1521,11 +1522,11 @@ const ZONES = [
     'Layout (from your second reference): along the back wall the floating walnut vanity first, by the door, then the wall-hung WC beside the shower glass, then the walk-in shower across the full width at the far end.',
     'Laundry closet: fluted walnut doors closing it off (a 60 cm opening leaf and a narrow fixed one) with two fluted walnut top doors above them up to the ceiling; inside a front-loading washer, a stone worktop over it, three lit walnut shelves above and baskets beside it.',
     'Warm greige marble-look porcelain slabs (120 x 240 cm) floor to ceiling with 3 mm joints, the shower included, and a polished greige floor; walnut and matt black as the accents.',
-    'Two mirrors: a large backlit mirror over the vanity on a walnut column that runs up to the ceiling, and a tall backlit arched full-length mirror (70 x 195 cm) with a slim black frame on the front wall right by the entrance, facing the vanity.',
+    'Two mirrors: a wavy-edged backlit mirror over the vanity on a walnut column that runs up to the ceiling, and a tall backlit arched full-length mirror (70 x 195 cm) with a slim black frame on the front wall right by the entrance, facing the vanity.',
     'Vanity: floating 100 x 50 cm walnut unit by the door with two drawers and slim black pull lines, beige stone top with a 10 cm upstand, white rounded vessel basin, tall brushed stainless steel mixer on the top, light underneath.',
-    'Over the WC: a walnut-lined lit niche (plant, candle, diffuser) and a flat greige wall cabinet above it. The small frosted window (44 x 48 cm, extractor fan in the glass) sits high above the vanity, over the mirror, cut into the walnut cladding.',
+    'Over the WC: a walnut-lined lit niche (plant, candle, diffuser), plain greige slabs above it. The small frosted window (44 x 48 cm, extractor fan in the glass) sits high above the vanity, over the mirror, cut into the walnut cladding.',
     'WC: wall-hung rimless bowl on a 20 cm false wall that hides the cistern and the basin waste, matt black flush plate, black shattaf, black roll holder.',
-    'Walk-in shower: 10 mm clear glass panel in a slim black frame with a 70 cm opening, black rain head, mixer, hand shower and linear drain; a lit niche with two glass shelves in the back wall and a long niche in the end wall; floor light line.',
+    'Walk-in shower: 10 mm clear glass panel 2.35 m high in a slim black frame with a 70 cm opening, black rain head, mixer, hand shower and linear drain; a lit niche with two glass shelves in the back wall and a long niche in the end wall; floor light line.',
     'Black heated towel rail by the shower opening, textured beige mats, cove light all round the ceiling, extract grille over the WC; the walnut door stands open against the kitchen-side wall.'] },
   { id: 'bathbuy', name: 'Bathroom: materials to buy', z: [-9, -9], view: [0.5, 22.55, -1.7, 24.6], items: [
     'Wall porcelain, warm greige marble look, 120 x 240 cm: about 41 m² (16 slabs incl. 10% cutting), shower included.',
@@ -1533,12 +1534,12 @@ const ZONES = [
     'Tile adhesive for large formats (C2TE S1), levelling clips, 2-3 mm epoxy grout in greige.',
     'Waterproofing: cementitious or liquid membrane on the whole floor plus shower walls to 2.1 m (about 18 m²), corner tape, sealing collars.',
     'Linear shower drain 80 cm, matt black grate; floor screed laid to fall toward it.',
-    'Shower glass: 10 mm clear tempered panel 95 x 200 cm in a slim matt black frame, stabiliser bar.',
+    'Shower glass: 10 mm clear tempered panel 95 x 235 cm in a slim matt black frame, stabiliser bar.',
     'Concealed cistern frame for a wall-hung WC (e.g. Geberit or Grohe type), matt black flush plate, rimless wall-hung bowl with slim soft-close seat, black bidet sprayer with stop valve.',
     'Concealed thermostatic shower mixer (2 outlets), 30 cm square ceiling rain head, hand shower on slide rail: matt black.',
     'Vanity: 100 x 50 cm wall-hung walnut unit with 2 drawers, beige stone top with 10 cm upstand, white ceramic vessel basin 50 x 36 cm, tall brushed stainless steel deck mixer, pop-up waste, LED strip underneath.',
-    'Mirror 1: backlit LED mirror about 80 x 78 cm (IP44) on walnut wall cladding 100 cm wide (cut round the window), from the vanity to the ceiling. Mirror 2: backlit arched full-length mirror 70 x 195 cm with a slim black frame.',
-    'Greige flat wall cabinet 94 x 32 x 24 cm over the WC, walnut-lined niche 88 x 30 cm under it with LED; matt black heated towel rail about 45 x 100 cm.',
+    'Mirror 1: wavy-edged backlit LED mirror about 66 x 86 cm (IP44) on walnut wall cladding 100 cm wide (cut round the window), from the vanity to the ceiling. Mirror 2: backlit arched full-length mirror 70 x 195 cm with a slim black frame.',
+    'Walnut-lined niche 88 x 30 cm over the WC under it with LED; matt black heated towel rail about 45 x 100 cm.',
     'Small window 44 x 48 cm, white uPVC with frosted glass and a 15 cm extractor fan set in the glass.',
     'Laundry closet: front-loading washer (60 x 60 x 85 cm) with water and drain points, 2 fluted walnut doors (46 x 220 cm) plus 2 fluted walnut top doors (46 x 50 cm), stone worktop 95 x 86 cm, 3 walnut shelves with LED, 2 woven baskets.',
     'Ceiling: moisture-resistant gypsum board (about 9 m²), aluminium LED cove profiles (about 15 m, IP65 strip, 2700 K), extract grille.',
@@ -1747,7 +1748,7 @@ function endPose() { ceilingParts.forEach(c => c.visible = !topView); camera.fov
 // angle picker: a saved preview of every angle and a saved tick list, so a set can leave some angles out
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const picked = new Set(store.get('villaShotPick') ?? SHOTS.map(s => s[0]));
-let previews = store.get('villaShotPreviews7') || {};
+let previews = store.get('villaShotPreviews8') || {};
 const gPick = document.getElementById('gPick');
 function drawPicker() {
   gPick.innerHTML = '';
@@ -1772,7 +1773,7 @@ async function makePreviews() {
     g.drawImage(src, (sw - 16 * k) / 2, (sh - 9 * k) / 2, 16 * k, 9 * k, 0, 0, 320, 180);
     previews[s[0]] = c.toDataURL('image/jpeg', 0.75); endPose();
   }
-  store.set('villaShotPreviews7', previews); drawPicker();
+  store.set('villaShotPreviews8', previews); drawPicker();
 }
 function openGallery() {
   document.exitPointerLock?.(); startEl.style.display = 'none'; gal.classList.add('open'); drawPicker();
