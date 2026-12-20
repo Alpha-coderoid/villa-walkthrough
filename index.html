@@ -692,10 +692,10 @@ const UD = 0.42, MC = 2.0, NZ0 = 1.2, NZ1 = 2.8;                                
   led(0.05, 0.068, 0.002, 0.012, NZ0 + 0.03, NZ1 - 0.03);                                                       // light washing up the slats from the floor
   // floating walnut console under the mirror (ref: entrance console), running out of the left tower on the same top line,
   // in front of the mirror's lower part, two drawers, light underneath; the bench slides under it
-  { const c0 = 1.72, c1 = NZ1, y0 = 0.86, y1 = 1.035, d = 0.4;
+  { const c0 = NZ0, c1 = NZ1, y0 = 0.86, y1 = 1.035, d = 0.4;
     box(0.09, d - 0.018, y0, y1, c0, c1, M.walnutDark);
-    deco(d - 0.018, d, y0, y1, c0, c1, M.walnut); deco(d - 0.002, d + 0.001, y0 + 0.01, y1 - 0.01, (c0 + c1) / 2 - 0.002, (c0 + c1) / 2 + 0.002, M.black);   // two drawer fronts
-    deco(0.09, d + 0.01, y1, y1 + 0.03, c0 - 0.01, c1, M.walnut);                                                // top, level with the tower's walnut top
+    deco(d - 0.018, d, y0, y1, c0, c1, M.walnut); for (const z of [c0 + (c1 - c0) / 3, c0 + 2 * (c1 - c0) / 3]) deco(d - 0.002, d + 0.001, y0 + 0.01, y1 - 0.01, z - 0.002, z + 0.002, M.black);   // three drawer fronts
+    deco(0.09, d + 0.01, y1, y1 + 0.03, c0, c1, M.walnut);                                                // top, level with the tower's walnut top
     led(0.12, d - 0.04, y0 - 0.008, y0, c0 + 0.04, c1 - 0.04);
     block(0.09, d + 0.01, c0, c1, y0, y1 + 0.03); }
   box(0.03, UD, 2.48, H - 0.01, NZ0, NZ1, M.oakNatural, false);                                                 // oak header bridging the two tall units
@@ -1500,7 +1500,7 @@ const ZONES = [
     'Front door and side door share one design: walnut leaf, fluted walnut strip, brass reveals, long black pull with brass ends, smart lock, wide walnut frame.',
     'Shoe storage: one L-shaped fluted oak unit wrapping the corner pillar, behind the door and right of the mirror, so the two parts never clash.',
     'Mirror wall: one built-in oak unit from the pillar to the left end, all 42 cm deep, joined by an oak header across the top: the tall closed shoe cabinet on the right, an open mirror niche in the middle, a tall lit shelving tower on the left.',
-    'Mirror niche: fluted walnut back from the floor up, a floating walnut console with two drawers and a light underneath running out of the left tower on the same top line (in front of the lower part of the mirror, like the reference), a tall asymmetric frameless pebble mirror with a backlit glow, an oak header with a light washing down and a light at the floor; in front of it a deep green velvet channel-tufted bench with arched ends on a round jute rug (furniture).',
+    'Mirror niche: fluted walnut back from the floor up, a floating walnut console with three drawers and a light underneath spanning the full width of the niche, from the tall cabinet to the left tower, on the same top line as the tower, a tall asymmetric frameless pebble mirror with a backlit glow, an oak header with a light washing down and a light at the floor; in front of it a deep green velvet channel-tufted bench with arched ends on a round jute rug (furniture).',
     'Left tower: two closed shoe drawers below on the same walnut top line, lit oak shelves above with ceramics, books and a plant.',
     'Coffee corner (reference: corner shelf): cream fluted wall panel, faceted floating walnut shelf with a drawer and under-light, a slim black pendant, compact espresso machine, vase, books, candle.',
     'The window side stays clear: sheer linen curtains only, a large monstera by the pillar.'] },
@@ -1779,7 +1779,7 @@ function endPose() { ceilingParts.forEach(c => c.visible = !topView); camera.fov
 // angle picker: a saved preview of every angle and a saved tick list, so a set can leave some angles out
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const picked = new Set(store.get('villaShotPick') ?? SHOTS.map(s => s[0]));
-let previews = store.get('villaShotPreviews11') || {};
+let previews = store.get('villaShotPreviews12') || {};
 const gPick = document.getElementById('gPick');
 function drawPicker() {
   gPick.innerHTML = '';
@@ -1804,7 +1804,7 @@ async function makePreviews() {
     g.drawImage(src, (sw - 16 * k) / 2, (sh - 9 * k) / 2, 16 * k, 9 * k, 0, 0, 320, 180);
     previews[s[0]] = c.toDataURL('image/jpeg', 0.75); endPose();
   }
-  store.set('villaShotPreviews11', previews); drawPicker();
+  store.set('villaShotPreviews12', previews); drawPicker();
 }
 function openGallery() {
   document.exitPointerLock?.(); startEl.style.display = 'none'; gal.classList.add('open'); drawPicker();
