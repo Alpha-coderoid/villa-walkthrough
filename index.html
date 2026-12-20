@@ -687,16 +687,11 @@ deco(SH - 0.004, SH, 1.06, 1.08, SH, SH + 0.004, M.black);
 deco(0, 0.03, 0, H, 0.6, 3.4, M.stone);
 const UD = 0.42, MC = 2.0, NZ0 = 1.2, NZ1 = 2.8;                                                                // unit front (x), mirror centre, niche
 {
-  box(0.03, UD - 0.02, 0.06, 1.035, NZ0, NZ1, M.oakNatural); deco(0.05, UD - 0.06, 0, 0.06, NZ0, NZ1, M.black); // shoe cabinet body, black plinth
-  deco(UD - 0.02, UD, 0.06, 1.035, NZ0, NZ1, M.oakNatural);                                                     // three flat oak doors
-  for (const z of [NZ0 + 0.533, NZ0 + 1.067]) deco(UD - 0.002, UD + 0.001, 0.08, 1.02, z - 0.002, z + 0.002, M.black);
-  for (const z of [NZ0 + 0.267, NZ0 + 0.8, NZ0 + 1.333]) deco(UD, UD + 0.02, 0.93, 0.942, z - 0.09, z + 0.09, M.brass);
-  deco(0.03, UD + 0.01, 1.035, 1.065, NZ0, NZ1, M.walnut);                                                      // walnut top
-  slats('z', 0.03, 1, NZ0, NZ1, 1.065, 2.48);                                                                   // fluted walnut back of the niche
-  led(0.05, 0.068, 1.065, 1.075, NZ0 + 0.03, NZ1 - 0.03);                                                       // up-light along the back of the top
+  // open below the mirror (room for a velvet bench): fluted walnut back from the floor up to the header
+  slats('z', 0.03, 1, NZ0, NZ1, 0, 2.48);
+  led(0.05, 0.068, 0.002, 0.012, NZ0 + 0.03, NZ1 - 0.03);                                                       // light washing up the slats from the floor
   box(0.03, UD, 2.48, H - 0.01, NZ0, NZ1, M.oakNatural, false);                                                 // oak header bridging the two tall units
   led(0.07, UD - 0.04, 2.468, 2.48, NZ0 + 0.03, NZ1 - 0.03, M.ledWarm, true);                                   // light washing down the niche
-  block(0.03, UD + 0.01, NZ0, NZ1, 0, 1.065);
 }
 // Left of the mirror: tall shelving tower, closed shoe drawers below on the same plinth and top line, lit shelves above
 {
@@ -717,7 +712,7 @@ const UD = 0.42, MC = 2.0, NZ0 = 1.2, NZ1 = 2.8;                                
       const a = i / 160 * Math.PI * 2;
       const r = 1 + 0.09 * Math.sin(2 * a + 0.9) + 0.06 * Math.cos(3 * a - 0.5) + 0.035 * Math.sin(5 * a + 1.7);
       const lean = 0.12 * Math.sin(a) ;                                                                         // top leans to one side
-      pts.push(new THREE.Vector2(-(MC + 0.03 + (Math.cos(a) * 0.55 + lean * 0.5) * r * k), 1.78 + Math.sin(a) * 0.6 * r * k));
+      pts.push(new THREE.Vector2(-(MC + 0.03 + (Math.cos(a) * 0.55 + lean * 0.5) * r * k), 1.6 + Math.sin(a) * 0.85 * r * k));
     }
     return new THREE.Shape(pts);
   };
@@ -748,7 +743,16 @@ model('ceramic_vase_02', 3.6, 1.02, 0.18, { s: 0.75 }); model('potted_plant_04',
 for (const [i, c] of [0xe6dccb, 0xc9b99e].entries()) deco(3.35, 3.62, 1.02 + i * 0.03, 1.05 + i * 0.03, 0.3 + i * 0.01, 0.48 - i * 0.01, std({ color: c, roughness: 0.7 }));
 add(mkCyl(0.06, 1.08, 1.13, 3.49, 0.39, M.black, 40, 0.075));                                                 // black bowl on the books
 add(mkCyl(0.03, 1.02, 1.08, 3.3, 0.45, M.glass, 32)); add(mkCyl(0.025, 1.02, 1.06, 3.3, 0.45, M.cream, 32));   // candle
-model('ceramic_vase_02', 0.2, 1.065, MC + 0.5, { s: 0.8 }); model('wooden_bowl_01', 0.22, 1.065, MC - 0.45, { s: 0.6 });
+// green velvet channel-tufted bench under the mirror (ref: arched velvet bench), on a round jute rug
+{ const bx0 = 0.12, bx1 = 0.54, bz0 = MC - 0.55, bz1 = MC + 0.55, sy0 = 0.3, sy1 = 0.45, lw = 0.17;
+  for (const [a, b] of [[bz0, bz0 + lw], [bz1 - lw, bz1]]) { const m = (a + b) / 2;                              // arched end legs, each two soft channels
+    add(rmk(bx0, bx1, 0, sy1, a, m + 0.004, M.velvet, 0.06)); add(rmk(bx0, bx1, 0, sy1, m - 0.004, b, M.velvet, 0.06)); }
+  const n = 6, cw = (bz1 - bz0 - 2 * lw) / n;
+  for (let i = 0; i < n; i++) add(rmk(bx0 + 0.005, bx1 - 0.005, sy0, sy1 - 0.008, bz0 + lw + i * cw - 0.004, bz0 + lw + (i + 1) * cw + 0.004, M.velvet, 0.05));   // tufted seat channels
+  block(bx0, bx1, bz0, bz1, 0, sy1);
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(0.62, 64), fabric(0xb39a76)); rug.rotation.x = -Math.PI / 2; rug.position.set(0.66, 0.006, MC); rug.receiveShadow = true; add(rug, { shadow: false });
+  for (const r of [0.2, 0.36, 0.52]) { const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.012, 64), fabric(0x9c8462)); ring.rotation.x = -Math.PI / 2; ring.position.set(0.66, 0.007, MC); add(ring, { shadow: false }); }
+}
 model('ceramic_vase_04', 0.22, 1.065, 3.22, { s: 0.5 }); model('ceramic_vase_01', 0.22, 1.525, 3.1, { s: 0.5 }); model('potted_plant_04', 0.22, 1.975, 3.1, { s: 0.4 });
 for (const [i, c] of [0x2c4639, 0xc9b99e, 0xe6dccb].entries()) deco(0.08, 0.32, 1.065 + i * 0.03, 1.095 + i * 0.03, 2.86 + i * 0.01, 3.0 - i * 0.01, std({ color: c, roughness: 0.7 }));
 model('potted_plant_02', 3.55, 0, 3.3, { s: 1.5 }); block(3.25, 3.8, 3.0, 3.6);                          // monstera by the pillar
@@ -1486,8 +1490,8 @@ const ZONES = [
   { id: 'entrance', name: 'Entrance & welcome', z: [0, 4.3], view: [2.0, 2.6, 2.0, 0.0], items: [
     'Front door and side door share one design: walnut leaf, fluted walnut strip, brass reveals, long black pull with brass ends, smart lock, wide walnut frame.',
     'Shoe storage: one L-shaped fluted oak unit wrapping the corner pillar, behind the door and right of the mirror, so the two parts never clash.',
-    'Mirror wall: one built-in oak unit from the pillar to the left end, all 42 cm deep, one plinth and one top line at 1.06 m: the tall closed shoe cabinet on the right, a mirror niche in the middle, a tall lit shelving tower on the left.',
-    'Mirror niche: closed oak shoe cabinet below (three doors, brass pulls) with a walnut top, fluted walnut back, an asymmetric frameless pebble mirror with a backlit glow, and an oak header with a light washing down.',
+    'Mirror wall: one built-in oak unit from the pillar to the left end, all 42 cm deep, joined by an oak header across the top: the tall closed shoe cabinet on the right, an open mirror niche in the middle, a tall lit shelving tower on the left.',
+    'Mirror niche: open below, fluted walnut back from the floor up, a tall asymmetric frameless pebble mirror with a backlit glow, an oak header with a light washing down and a light at the floor; in front of it a deep green velvet channel-tufted bench with arched ends on a round jute rug (furniture).',
     'Left tower: two closed shoe drawers below on the same walnut top line, lit oak shelves above with ceramics, books and a plant.',
     'Coffee corner (reference: corner shelf): cream fluted wall panel, faceted floating walnut shelf with a drawer and under-light, a slim black pendant, compact espresso machine, vase, books, candle.',
     'The window side stays clear: sheer linen curtains only, a large monstera by the pillar.'] },
@@ -1766,7 +1770,7 @@ function endPose() { ceilingParts.forEach(c => c.visible = !topView); camera.fov
 // angle picker: a saved preview of every angle and a saved tick list, so a set can leave some angles out
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const picked = new Set(store.get('villaShotPick') ?? SHOTS.map(s => s[0]));
-let previews = store.get('villaShotPreviews9') || {};
+let previews = store.get('villaShotPreviews10') || {};
 const gPick = document.getElementById('gPick');
 function drawPicker() {
   gPick.innerHTML = '';
@@ -1791,7 +1795,7 @@ async function makePreviews() {
     g.drawImage(src, (sw - 16 * k) / 2, (sh - 9 * k) / 2, 16 * k, 9 * k, 0, 0, 320, 180);
     previews[s[0]] = c.toDataURL('image/jpeg', 0.75); endPose();
   }
-  store.set('villaShotPreviews9', previews); drawPicker();
+  store.set('villaShotPreviews10', previews); drawPicker();
 }
 function openGallery() {
   document.exitPointerLock?.(); startEl.style.display = 'none'; gal.classList.add('open'); drawPicker();
