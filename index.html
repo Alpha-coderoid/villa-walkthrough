@@ -1228,10 +1228,15 @@ FURN = false;
     for (const y of [1.08, 1.13]) { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.05, 24), MB); k.rotation.z = Math.PI / 2; k.position.set(BX0 + 0.045, y, 23.75); add(k); } }
   deco(BX0 + 0.012, BX0 + 0.027, 0.95, 1.8, 23.94, 23.96, MB); add(mkCyl(0.022, 1.5, 1.67, BX0 + 0.05, 23.95, MB, 24, 0.035));
 
-  // floating marble bench along the shower end wall, warm light underneath
-  { const z0 = 23.15, z1 = BZ1 - 0.05; deco(BX0, BX0 + 0.38, 0.42, 0.48, z0, z1, M.calacatta2);
-    deco(BX0 + 0.37, BX0 + 0.38, 0.4, 0.48, z0, z1, M.calacatta); led(BX0 + 0.05, BX0 + 0.33, 0.405, 0.42, z0 + 0.04, z1 - 0.04);
-    block(BX0, BX0 + 0.38, z0, z1, 0, 0.48); }
+  // built-in shower seat: solid porcelain-clad block in the far corner (end wall + back wall), 45 cm high, 42 cm deep, 75 cm long
+  { const x0 = BX0, x1 = BX0 + 0.42, z0 = BZ1 - 0.75, z1 = BZ1, ht = 0.45;
+    deco(x0, x1 - 0.012, 0.008, ht - 0.03, z0 + 0.012, z1, M.calacatta);                 // body
+    deco(x1 - 0.012, x1, 0.008, ht - 0.03, z0 + 0.012, z1, M.calacatta2);                // front face slab
+    deco(x0, x1 - 0.012, 0.008, ht - 0.03, z0, z0 + 0.012, M.calacatta2);                // side face slab
+    deco(x0, x1 + 0.01, ht - 0.03, ht, z0 - 0.01, z1, M.calacatta2);                     // top slab, slight overhang
+    deco(x1 - 0.002, x1 + 0.012, 0.006, ht - 0.031, z0 + 0.03, z1 - 0.03, M.calacatta);  // shadow line under the lip
+    led(x1 - 0.004, x1 + 0.006, ht - 0.036, ht - 0.031, z0 + 0.03, z1 - 0.03);           // warm strip under the lip
+    block(x0, x1 + 0.01, z0 - 0.01, z1, 0, ht); }
   // front wall between the towel rail and mirror 2: three floating walnut shelves with LED, black wall light over them
   { const x0 = -1.72, x1 = -1.18, z = BZ0 + th;
     for (const y of [1.0, 1.36, 1.72]) { deco(x0, x1, y, y + 0.035, z, z + 0.22, MW); led(x0 + 0.03, x1 - 0.03, y - 0.008, y, z + 0.16, z + 0.19); }
@@ -1300,7 +1305,7 @@ FURN = true;
   model('ceramic_vase_04', -1.32, 1.395, B.z0 + 0.12, { s: 0.35 }); model('potted_plant_04', -1.55, 1.755, B.z0 + 0.12, { s: 0.3 });
   add(rmk(-1.42, -1.22, 1.755, 1.88, B.z0 + 0.04, B.z0 + 0.2, std({ color: 0xb89a72, roughness: 0.95 }), 0.015));
   // shower bench: folded towel and a candle
-  deco(B.x0 + 0.06, B.x0 + 0.32, 0.48, 0.54, 23.3, 23.62, M.towel); add(mkCyl(0.04, 0.48, 0.58, B.x0 + 0.19, 23.85, M.cream, 24));
+  deco(B.x0 + 0.06, B.x0 + 0.34, 0.45, 0.51, B.z1 - 0.66, B.z1 - 0.36, M.towel); add(mkCyl(0.04, 0.45, 0.55, B.x0 + 0.2, B.z1 - 0.17, M.cream, 24));
   // shower niches: bottles
   for (const [z, c] of [[22.7, M.blackGlass], [22.82, M.blackGlass], [22.94, M.cream]]) add(mkCyl(0.028, 1.012, 1.17 + (z % 0.1), B.x0 - 0.045, z, c, 20));
   for (const [x, y, c] of [[-3.62, 0.912, M.blackGlass], [-3.52, 0.912, M.cream], [-3.58, 1.232, M.cream], [-3.45, 1.232, M.blackGlass], [-3.55, 1.562, M.cream]]) add(mkCyl(0.026, y, y + 0.15, x, B.z1 + 0.05, c, 20));
@@ -1526,11 +1531,12 @@ const ZONES = [
     'Vanity: floating 100 x 50 cm walnut unit by the door with two drawers and slim black pull lines, beige stone top with a 10 cm upstand, white rounded vessel basin, tall brushed stainless steel mixer on the top, light underneath.',
     'Over the WC: a walnut-lined lit niche (plant, candle, diffuser), plain greige slabs above it. The small frosted window (44 x 48 cm, extractor fan in the glass) sits high above the vanity, over the mirror, cut into the walnut cladding.',
     'WC: wall-hung rimless bowl on a 20 cm false wall that hides the cistern and the basin waste, matt black flush plate, black shattaf, black roll holder.',
-    'Walk-in shower: 10 mm clear glass panel 2.35 m high in a slim black frame with a 70 cm opening, black rain head, mixer, hand shower and linear drain; a lit niche with two glass shelves in the back wall and a long niche in the end wall; floor light line.',
+    'Walk-in shower: 10 mm clear glass panel 2.35 m high in a slim black frame with a 70 cm opening, black rain head, mixer, hand shower and linear drain; a lit niche with two glass shelves in the back wall and a long niche in the end wall; a built-in seat in the far corner (75 x 42 cm, 45 cm high), a solid block clad in the same porcelain with a warm light under its lip; floor light line.',
     'Black heated towel rail by the shower opening, textured beige mats, cove light all round the ceiling, extract grille over the WC; the walnut door stands open against the kitchen-side wall.'] },
   { id: 'bathbuy', name: 'Bathroom: materials to buy', z: [-9, -9], view: [0.5, 22.55, -1.7, 24.6], items: [
     'Wall porcelain, warm greige marble look, 120 x 240 cm: about 41 m² (16 slabs incl. 10% cutting), shower included.',
     'Floor porcelain, polished greige 60 x 120 cm: about 10.5 m² (incl. 10%); use the matt anti-slip R11 version of the same tile in the shower (about 2.5 m²).',
+    'Shower seat: built from blocks or a waterproof board frame (75 x 42 x 45 cm), waterproofed with the shower, clad in offcuts of the wall slabs; top slab sloped about 1 cm towards the drain.',
     'Tile adhesive for large formats (C2TE S1), levelling clips, 2-3 mm epoxy grout in greige.',
     'Waterproofing: cementitious or liquid membrane on the whole floor plus shower walls to 2.1 m (about 18 m²), corner tape, sealing collars.',
     'Linear shower drain 80 cm, matt black grate; floor screed laid to fall toward it.',
